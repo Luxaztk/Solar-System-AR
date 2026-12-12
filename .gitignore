@@ -44,3 +44,6 @@ Desktop.ini
 # Crash reports
 crashlytics-build.properties
 mono_crash.*
+
+# Claude Code local settings
+.claude/settings.local.json

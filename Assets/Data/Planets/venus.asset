@@ -19,6 +19,7 @@ MonoBehaviour:
   meanRadiusKm: 6051.8
   orbitalPeriodDays: 224.7
   rotationPeriodHours: 5832.5
+  axialTiltDegrees: 177.4
   knownMoons: 0
   displayColor: {r: 0.8901961, g: 0.73333335, b: 0.4627451, a: 1}
   hasRings: 0

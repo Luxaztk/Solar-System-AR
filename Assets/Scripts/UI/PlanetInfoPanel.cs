@@ -7,12 +7,17 @@ namespace SolarSystemAR.UI
 {
     public sealed class PlanetInfoPanel : MonoBehaviour
     {
+        private const int FactCount = 6;
+
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private Text titleText;
         [SerializeField] private Text summaryText;
-        [SerializeField] private Text factsText;
+        [Tooltip("Khoảng cách, bán kính, quỹ đạo, tự quay, vệ tinh, vành đai.")]
+        [SerializeField] private Text[] factValueTexts = new Text[FactCount];
         [SerializeField] private Image accentImage;
         [SerializeField] private Button closeButton;
+        [Tooltip("Nếu có: thêm dòng khoảng cách trong mô hình AR và ghi chú Mặt Trời đã thu nhỏ.")]
+        [SerializeField] private SolarSystemScale scale;
 
         private void Awake()
         {
@@ -30,8 +35,16 @@ namespace SolarSystemAR.UI
             }
 
             titleText.text = data.DisplayName;
-            summaryText.text = data.Summary;
-            factsText.text = BuildFacts(data);
+            summaryText.text = data.Summary + ScaleNote(data);
+            var values = BuildFactValues(data);
+            for (var i = 0; i < factValueTexts.Length && i < values.Length; i++)
+            {
+                if (factValueTexts[i] != null)
+                {
+                    factValueTexts[i].text = values[i];
+                }
+            }
+
             accentImage.color = data.DisplayColor;
             panelRoot.SetActive(true);
         }
@@ -41,15 +54,34 @@ namespace SolarSystemAR.UI
             panelRoot.SetActive(false);
         }
 
-        private static string BuildFacts(PlanetData data)
+        private string ScaleNote(PlanetData data)
+        {
+            if (scale == null) return string.Empty;
+            var culture = CultureInfo.GetCultureInfo("vi-VN");
+            if (data.IsStar)
+            {
+                var percent = scale.SunShrinkFactor(data) * 100f;
+                return $"\n<color=#FDB813>Mô hình: Mặt Trời được thu nhỏ còn {percent.ToString("0", culture)}% " +
+                       "để không che quỹ đạo Sao Thủy; các hành tinh đúng tỉ lệ với nhau.</color>";
+            }
+
+            return $"\n<color=#22C3F0>Trong mô hình: cách Mặt Trời {scale.DistanceMetres(data).ToString("0.##", culture)} m " +
+                   $"(1 AU = {scale.MetresPerAU.ToString("0.##", culture)} m).</color>";
+        }
+
+        private static string[] BuildFactValues(PlanetData data)
         {
             var culture = CultureInfo.GetCultureInfo("vi-VN");
-            return $"Khoảng cách: {data.DistanceFromSunAu.ToString("0.###", culture)} AU\n" +
-                   $"Bán kính trung bình: {data.MeanRadiusKm.ToString("N0", culture)} km\n" +
-                   $"Chu kỳ quỹ đạo: {data.OrbitalPeriodDays.ToString("N1", culture)} ngày\n" +
-                   $"Chu kỳ tự quay: {data.RotationPeriodHours.ToString("N1", culture)} giờ\n" +
-                   $"Số vệ tinh: {data.KnownMoons}\n" +
-                   $"Vành đai: {(data.HasRings ? "Có" : "Không")}";
+            var isStar = data.DistanceFromSunAu <= 0f;
+            return new[]
+            {
+                isStar ? "Trung tâm" : $"{data.DistanceFromSunAu.ToString("0.###", culture)} AU",
+                $"{data.MeanRadiusKm.ToString("N0", culture)} km",
+                data.OrbitalPeriodDays <= 0f ? "—" : $"{data.OrbitalPeriodDays.ToString("N1", culture)} ngày",
+                $"{data.RotationPeriodHours.ToString("N1", culture)} giờ",
+                data.KnownMoons.ToString(culture),
+                data.HasRings ? "Có" : "Không",
+            };
         }
 
 #if UNITY_EDITOR
@@ -57,14 +89,16 @@ namespace SolarSystemAR.UI
             GameObject root,
             Text title,
             Text summary,
-            Text facts,
+            Text[] factValues,
             Image accent,
-            Button close)
+            Button close,
+            SolarSystemScale scaleSettings = null)
         {
+            scale = scaleSettings;
             panelRoot = root;
             titleText = title;
             summaryText = summary;
-            factsText = facts;
+            factValueTexts = factValues;
             accentImage = accent;
             closeButton = close;
         }

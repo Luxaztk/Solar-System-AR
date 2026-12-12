@@ -27,9 +27,15 @@ namespace SolarSystemAR.UI
 
         private void Refresh()
         {
-            var ratio = Mathf.Clamp01((float)discoveredIds.Count / totalBodies);
-            progressSlider.value = ratio;
-            progressText.text = $"Đã khám phá {discoveredIds.Count}/{totalBodies}";
+            Display(discoveredIds.Count);
+        }
+
+        private void Display(int count)
+        {
+            progressSlider.value = Mathf.Clamp01((float)count / totalBodies);
+            progressText.text = count >= totalBodies
+                ? $"Đã khám phá đủ {totalBodies}/{totalBodies}!"
+                : $"Đã khám phá {count}/{totalBodies}";
         }
 
 #if UNITY_EDITOR
@@ -38,6 +44,11 @@ namespace SolarSystemAR.UI
             progressSlider = slider;
             progressText = label;
             totalBodies = count;
+        }
+
+        public void PreviewCount(int count)
+        {
+            Display(count);
         }
 #endif
     }

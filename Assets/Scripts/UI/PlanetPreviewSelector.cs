@@ -1,19 +1,27 @@
 using SolarSystemAR.Core;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 namespace SolarSystemAR.UI
 {
+    /// <summary>
+    /// Chọn thiên thể bằng chạm, theo hình chiếu trên màn hình thay vì Physics.Raycast:
+    /// mỗi thiên thể có "vùng chạm" tối thiểu ~48 dp quanh tâm, nên Sao Thủy (1 cm)
+    /// hay Mặt Trời không collider vẫn chạm trúng ngay ở lần chạm đầu tiên.
+    /// Nếu nhiều vùng chồng nhau, chọn thiên thể có tâm gần điểm chạm nhất.
+    /// </summary>
     public sealed class PlanetPreviewSelector : MonoBehaviour
     {
         [SerializeField] private Camera raycastCamera;
         [SerializeField] private PlanetInfoPanel infoPanel;
+        [SerializeField] private DiscoveryProgressController discoveryProgress;
+        [Tooltip("Bán kính vùng chạm tối thiểu, đơn vị dp (Android khuyến nghị nút ≥ 48 dp).")]
+        [SerializeField, Min(8f)] private float minTouchRadiusDp = 28f;
+
+        public event System.Action<PlanetRuntimeView> Selected;
 
         private void Update()
         {
-            if (!TryGetPointerDown(out var screenPosition) ||
-                EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            if (!UiPointer.TryGetPressThisFrame(out var screenPosition) || UiPointer.IsOverUi(screenPosition))
             {
                 return;
             }
@@ -24,39 +32,64 @@ namespace SolarSystemAR.UI
                 return;
             }
 
-            if (Physics.Raycast(cameraToUse.ScreenPointToRay(screenPosition), out var hit))
+            var picked = Pick(cameraToUse, screenPosition, MinTouchRadiusPixels());
+            if (picked == null)
             {
-                var planet = hit.collider.GetComponentInParent<PlanetRuntimeView>();
-                if (planet != null)
-                {
-                    infoPanel.Show(planet.Data);
-                }
+                return;
             }
+
+            infoPanel.Show(picked.Data);
+            if (discoveryProgress != null)
+            {
+                discoveryProgress.MarkDiscovered(picked.Data);
+            }
+
+            Selected?.Invoke(picked);
         }
 
-        private static bool TryGetPointerDown(out Vector2 position)
+        /// <summary>Tìm thiên thể có vùng chạm chứa điểm chạm; null nếu không có.</summary>
+        public static PlanetRuntimeView Pick(Camera camera, Vector2 screenPosition, float minRadiusPixels)
         {
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
+            PlanetRuntimeView best = null;
+            var bestScore = float.MaxValue;
+            var halfFovTan = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            var pixelsPerUnitAtOneMetre = camera.pixelHeight * 0.5f / halfFovTan;
+
+            foreach (var view in PlanetRuntimeView.Active)
             {
-                position = Touchscreen.current.primaryTouch.position.ReadValue();
-                return true;
+                if (view == null || view.Data == null) continue;
+                var centre = camera.WorldToScreenPoint(view.transform.position);
+                if (centre.z <= camera.nearClipPlane) continue; // phía sau camera
+
+                var projectedRadius = view.Radius / centre.z * pixelsPerUnitAtOneMetre;
+                var hitRadius = Mathf.Max(projectedRadius, minRadiusPixels);
+                var distance = Vector2.Distance(screenPosition, centre);
+                if (distance > hitRadius) continue;
+
+                // Ưu tiên tâm gần điểm chạm; hoà thì ưu tiên vật gần camera.
+                var score = distance / hitRadius + centre.z * 1e-4f;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = view;
+                }
             }
 
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-            {
-                position = Mouse.current.position.ReadValue();
-                return true;
-            }
+            return best;
+        }
 
-            position = default;
-            return false;
+        private float MinTouchRadiusPixels()
+        {
+            var dpi = Screen.dpi > 0f ? Screen.dpi : 160f * Screen.height / 800f;
+            return minTouchRadiusDp * dpi / 160f;
         }
 
 #if UNITY_EDITOR
-        public void Configure(Camera cameraValue, PlanetInfoPanel panel)
+        public void Configure(Camera cameraValue, PlanetInfoPanel panel, DiscoveryProgressController discovery)
         {
             raycastCamera = cameraValue;
             infoPanel = panel;
+            discoveryProgress = discovery;
         }
 #endif
     }

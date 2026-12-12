@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using SolarSystemAR.Core;
+using SolarSystemAR.UI;
 using UnityEngine;
 using UnityEngine.InputSystem.EnhancedTouch;
 using UnityEngine.XR.ARFoundation;
@@ -8,8 +11,9 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 namespace SolarSystemAR.AR
 {
     /// <summary>
-    /// Places one Sun on a detected horizontal plane and keeps it attached to
-    /// an AR anchor. A lightweight runtime UI provides instructions and reset.
+    /// Places one Sun on a detected plane and keeps it attached to an AR anchor.
+    /// UI (status text + reset) lives on the shared Canvas: see ARStatusView,
+    /// which listens to <see cref="StatusChanged"/> and calls <see cref="ResetPlacement"/>.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ARRaycastManager))]
@@ -25,10 +29,6 @@ namespace SolarSystemAR.AR
         [SerializeField, Min(0.05f)]
         private float m_PlaceholderDiameter = 0.15f;
 
-        [Header("Runtime UI")]
-        [SerializeField]
-        private bool m_ShowRuntimeUi = true;
-
         private ARRaycastManager m_RaycastManager;
         private ARAnchorManager m_AnchorManager;
         private ARPlaneManager m_PlaneManager;
@@ -36,12 +36,32 @@ namespace SolarSystemAR.AR
         private GameObject m_SunInstance;
         private Material m_RuntimeSunMaterial;
         private bool m_IsCreatingAnchor;
-        private GUIStyle m_StatusStyle;
-        private GUIStyle m_ButtonStyle;
         private string m_StatusMessage =
             "Di chuyển thiết bị để tìm mặt phẳng, sau đó chạm để đặt Mặt Trời.";
 
+        /// <summary>Raised after the Sun is placed: (anchor, sun instance).</summary>
+        public event Action<ARAnchor, GameObject> SunPlaced;
+
+        /// <summary>Raised after the Sun and its anchor are removed.</summary>
+        public event Action PlacementReset;
+
+        /// <summary>Raised whenever the user-facing status message changes.</summary>
+        public event Action<string> StatusChanged;
+
         public bool HasPlacement => m_PlacementAnchor != null && m_SunInstance != null;
+
+        public string StatusMessage
+        {
+            get => m_StatusMessage;
+            private set
+            {
+                if (m_StatusMessage == value) return;
+                m_StatusMessage = value;
+                StatusChanged?.Invoke(value);
+            }
+        }
+
+        public GameObject SunInstance => m_SunInstance;
 
         public GameObject SunPrefab
         {
@@ -79,12 +99,18 @@ namespace SolarSystemAR.AR
                 return;
             }
 
+            // Chạm vào nút/menu/panel Canvas không được "lọt" xuống đặt Mặt Trời.
+            if (UiPointer.IsOverUi(touch.screenPosition))
+            {
+                return;
+            }
+
             if (!m_RaycastManager.Raycast(
                     touch.screenPosition,
                     RaycastHits,
                     TrackableType.PlaneWithinPolygon))
             {
-                m_StatusMessage = "Chưa chạm đúng mặt phẳng. Hãy quét thêm rồi thử lại.";
+                StatusMessage = "Chưa chạm đúng mặt phẳng. Hãy quét thêm rồi thử lại.";
                 return;
             }
 
@@ -94,7 +120,7 @@ namespace SolarSystemAR.AR
         private async void CreatePlacementAnchorAsync(Pose hitPose)
         {
             m_IsCreatingAnchor = true;
-            m_StatusMessage = "Đang tạo anchor...";
+            StatusMessage = "Đang tạo anchor...";
 
             var result = await m_AnchorManager.TryAddAnchorAsync(hitPose);
             if (this == null)
@@ -105,7 +131,7 @@ namespace SolarSystemAR.AR
             m_IsCreatingAnchor = false;
             if (result.status.IsError() || result.value == null)
             {
-                m_StatusMessage = $"Không thể tạo anchor ({result.status}). Hãy thử lại.";
+                StatusMessage = $"Không thể tạo anchor ({result.status}). Hãy thử lại.";
                 Debug.LogWarning($"[ARPlacement] Anchor creation failed: {result.status}");
                 return;
             }
@@ -113,9 +139,10 @@ namespace SolarSystemAR.AR
             m_PlacementAnchor = result.value;
             m_SunInstance = CreateSunInstance(m_PlacementAnchor.transform);
             SetPlaneVisualization(false);
-            m_StatusMessage = "Đã đặt Mặt Trời. Nhấn Reset để đặt lại.";
+            StatusMessage = "Đã đặt Mặt Trời. Đi dọc theo hướng các hành tinh và chạm để xem thông tin.";
             Debug.Log($"[ARPlacement] Sun placed at {hitPose.position} with anchor " +
                       $"{m_PlacementAnchor.trackableId}.");
+            SunPlaced?.Invoke(m_PlacementAnchor, m_SunInstance);
         }
 
         private GameObject CreateSunInstance(Transform anchorTransform)
@@ -143,11 +170,46 @@ namespace SolarSystemAR.AR
                 ConfigurePlaceholderMaterial(sun.GetComponent<Renderer>());
             }
 
-            // Keep the sphere above the detected surface instead of embedding
-            // half of it below the plane.
-            sun.transform.localPosition = Vector3.up * (m_PlaceholderDiameter * 0.5f);
+            // Đặt đáy quả cầu chạm đúng mặt phẳng, dựa trên kích thước THẬT của
+            // vật thể (prefab Mặt Trời theo SolarSystemScale hoặc placeholder),
+            // thay vì luôn dùng m_PlaceholderDiameter.
             sun.transform.localRotation = Quaternion.identity;
+            var radius = GetSphereRadius(sun);
+            var anchorScale = Mathf.Max(anchorTransform.lossyScale.y, 1e-5f);
+            sun.transform.localPosition = Vector3.up * (radius / anchorScale);
             return sun;
+        }
+
+        /// <summary>
+        /// Bán kính thế giới của vật thể: ưu tiên PlanetRuntimeView, nếu không có thì
+        /// lấy từ bounds của các MeshFilter (bỏ qua nhãn TextMesh phía trên).
+        /// </summary>
+        private float GetSphereRadius(GameObject sun)
+        {
+            var view = sun.GetComponent<PlanetRuntimeView>();
+            if (view != null)
+            {
+                return view.Radius;
+            }
+
+            var hasBounds = false;
+            var bounds = new Bounds(sun.transform.position, Vector3.zero);
+            foreach (var meshFilter in sun.GetComponentsInChildren<MeshFilter>())
+            {
+                var meshRenderer = meshFilter.GetComponent<Renderer>();
+                if (meshRenderer == null) continue;
+                if (!hasBounds)
+                {
+                    bounds = meshRenderer.bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(meshRenderer.bounds);
+                }
+            }
+
+            return hasBounds ? bounds.extents.y : m_PlaceholderDiameter * 0.5f;
         }
 
         private void ConfigurePlaceholderMaterial(Renderer sunRenderer)
@@ -215,8 +277,9 @@ namespace SolarSystemAR.AR
             }
 
             SetPlaneVisualization(true);
-            m_StatusMessage = "Đã reset. Chạm vào mặt phẳng để đặt lại Mặt Trời.";
+            StatusMessage = "Đã đặt lại. Chạm vào mặt phẳng để đặt Mặt Trời.";
             Debug.Log("[ARPlacement] Placement reset.");
+            PlacementReset?.Invoke();
         }
 
         private void SetPlaneVisualization(bool visible)
@@ -243,67 +306,6 @@ namespace SolarSystemAR.AR
             {
                 m_PlaneManager.enabled = false;
             }
-        }
-
-        private void OnGUI()
-        {
-            if (!m_ShowRuntimeUi)
-            {
-                return;
-            }
-
-            EnsureGuiStyles();
-            var safeArea = Screen.safeArea;
-            var margin = Mathf.Max(16f, Screen.width * 0.025f);
-            var top = Screen.height - safeArea.yMax + margin;
-            var statusRect = new Rect(
-                safeArea.xMin + margin,
-                top,
-                safeArea.width - margin * 2f,
-                Mathf.Max(84f, Screen.height * 0.07f));
-
-            GUI.Box(statusRect, m_StatusMessage, m_StatusStyle);
-
-            if (!HasPlacement)
-            {
-                return;
-            }
-
-            var buttonWidth = Mathf.Min(360f, safeArea.width * 0.42f);
-            var buttonHeight = Mathf.Max(96f, Screen.height * 0.075f);
-            var buttonRect = new Rect(
-                safeArea.xMax - margin - buttonWidth,
-                Screen.height - safeArea.yMin - margin - buttonHeight,
-                buttonWidth,
-                buttonHeight);
-
-            if (GUI.Button(buttonRect, "RESET", m_ButtonStyle))
-            {
-                ResetPlacement();
-            }
-        }
-
-        private void EnsureGuiStyles()
-        {
-            if (m_StatusStyle != null)
-            {
-                return;
-            }
-
-            var fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.022f), 22, 52);
-            m_StatusStyle = new GUIStyle(GUI.skin.box)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = fontSize,
-                wordWrap = true,
-                normal = { textColor = Color.white },
-            };
-
-            m_ButtonStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = fontSize,
-                fontStyle = FontStyle.Bold,
-            };
         }
     }
 }
