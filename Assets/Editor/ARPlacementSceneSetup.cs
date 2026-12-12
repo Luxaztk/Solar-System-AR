@@ -10,6 +10,8 @@ using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 using Unity.XR.CoreUtils;
 using SolarSystemAR.AR;
+using SolarSystemAR.Core;
+using SolarSystemAR.UI;
 
 namespace SolarSystemAR.Editor
 {
@@ -23,12 +25,14 @@ namespace SolarSystemAR.Editor
         private const string CameraScenePath = "Assets/Scenes/ARCameraTest.unity";
         private const string PlacementScenePath = "Assets/Scenes/ARPlacement.unity";
         private const string PlanePrefabPath = "Assets/Prefabs/ARPlaneVisualizer.prefab";
-        private const string SunPrefabPath = "Assets/Prefabs/SunPlaceholder.prefab";
-        private const string SunMaterialPath =
-            "Assets/Art/Materials/SunPlaceholder.mat";
         private const string MobileRendererPath = "Assets/Settings/Mobile_Renderer.asset";
+        private const string AndroidVersionName = "0.2.0";
+        private const int AndroidVersionCode = 4;
         private const string AndroidBuildPath =
-            "Builds/Android/Solar-System-AR-v0.1.apk";
+            "Builds/Android/Solar-System-AR-v0.2.apk";
+        private const string UiRootName = "Solar UI";
+        private const string InteractionName = "Planet Interaction";
+        private const string LocationName = "Location Service";
         private const string AndroidApplicationIdentifier = "com.solarsystemar.app";
         private const string DebugPlaneMaterialPath =
             "Packages/com.unity.xr.arfoundation/Assets/Materials/DebugPlane.mat";
@@ -81,6 +85,8 @@ namespace SolarSystemAR.Editor
                 return;
             }
 
+            var content = HoangContentSetup.LoadOrGenerateContent();
+
             var planeManager = GetOrAddComponent<ARPlaneManager>(xrOrigin.gameObject);
             GetOrAddComponent<ARRaycastManager>(xrOrigin.gameObject);
             GetOrAddComponent<ARAnchorManager>(xrOrigin.gameObject);
@@ -88,17 +94,99 @@ namespace SolarSystemAR.Editor
             planeManager.requestedDetectionMode =
                 PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
             planeManager.planePrefab = CreateOrLoadPlanePrefab();
-            placementManager.SunPrefab = CreateOrLoadSunPrefab();
+            // Mặt Trời thật (texture, đúng thang SolarSystemScale) thay cho placeholder.
+            placementManager.SunPrefab = content.Prefabs[0];
+
+            // 8 hành tinh: vị trí tính bằng ScaleCalculator khi Mặt Trời được đặt.
+            var planets = new GameObject[content.Prefabs.Length - 1];
+            System.Array.Copy(content.Prefabs, 1, planets, 0, planets.Length);
+            var solarSystem = GetOrAddComponent<SolarSystemManager>(xrOrigin.gameObject);
+            solarSystem.Configure(placementManager, content.Scale, planets, xrOrigin.Camera);
+
+            BuildSceneUi(xrOrigin, placementManager, content);
 
             EditorUtility.SetDirty(xrOrigin.gameObject);
             EditorUtility.SetDirty(planeManager);
             EditorUtility.SetDirty(placementManager);
+            EditorUtility.SetDirty(solarSystem);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
             UpdateBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("[SolarSystemAR] AR placement scene configured successfully.");
+        }
+
+        /// <summary>
+        /// Dựng lại toàn bộ UI Canvas của scene AR (idempotent): menu, hướng dẫn, HUD,
+        /// trạng thái AR + nút Đặt lại, bảng thông tin, quiz và bảng GPS.
+        /// </summary>
+        private static void BuildSceneUi(XROrigin xrOrigin, ARPlacementManager placementManager,
+            HoangContentSetup.Content content)
+        {
+            foreach (var name in new[] { UiRootName, InteractionName, LocationName })
+            {
+                var old = GameObject.Find(name);
+                if (old != null) Object.DestroyImmediate(old);
+            }
+
+            SolarUiKit.EnsureEventSystem();
+            var canvas = SolarUiKit.CreateCanvas(UiRootName, null);
+            var ui = SolarUiKit.BuildAppUi(canvas.transform, content.Scale, content.Data.Length, arMode: true);
+
+            ui.Hud.AddComponent<ARStatusView>().Configure(placementManager, ui.StatusText, ui.ResetButton);
+
+            var interaction = new GameObject(InteractionName);
+            interaction.AddComponent<PlanetPreviewSelector>()
+                .Configure(xrOrigin.Camera, ui.InfoPanel, ui.Discovery);
+
+            var location = new GameObject(LocationName).AddComponent<LocationServiceController>();
+            var gpsPanel = SolarUiKit.CreateGpsPanel(ui.Hud.transform, out var gpsBody, out var gpsRetry, out var gpsClose);
+            ui.Hud.AddComponent<LocationDiagnosticsView>()
+                .Configure(location, gpsPanel, gpsBody, ui.GpsButton, gpsRetry, gpsClose);
+
+            CaptureArHudPreview(canvas, xrOrigin.Camera, ui, gpsPanel);
+
+            ui.MainMenu.SetActive(true);
+            ui.Tutorial.SetActive(false);
+            ui.Hud.SetActive(false);
+            ui.Quiz.SetActive(false);
+            ui.InfoPanel.Hide();
+            ui.ResetButton.gameObject.SetActive(false);
+        }
+
+        /// <summary>Chụp HUD của scene AR (nền đen thay cho camera) để kiểm tra bố cục.</summary>
+        private static void CaptureArHudPreview(Canvas canvas, Camera camera, SolarUiKit.AppUi ui, GameObject gpsPanel)
+        {
+            if (Application.isBatchMode == false && !EditorUtility.DisplayDialog(
+                    "Solar System AR", "Chụp ảnh preview HUD của scene AR vào docs/hoang/screenshots?", "Chụp", "Bỏ qua"))
+            {
+                return;
+            }
+
+            var previousFlags = camera.clearFlags;
+            var previousColor = camera.backgroundColor;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.16f, 0.18f, 0.2f);
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = 1f;
+
+            ui.MainMenu.SetActive(false);
+            ui.Hud.SetActive(true);
+            ui.StatusText.text = "Đã đặt Mặt Trời. Đi dọc theo hướng các hành tinh và chạm để xem thông tin.";
+            ui.ResetButton.gameObject.SetActive(true);
+            ui.Discovery.PreviewCount(2);
+            HoangContentSetup.Capture(camera, "docs/hoang/screenshots/ui-5-ar-hud.png");
+            gpsPanel.SetActive(true);
+            HoangContentSetup.Capture(camera, "docs/hoang/screenshots/ui-6-ar-gps.png");
+            gpsPanel.SetActive(false);
+            ui.Discovery.PreviewCount(0);
+
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.worldCamera = null;
+            camera.clearFlags = previousFlags;
+            camera.backgroundColor = previousColor;
         }
 
         [MenuItem("Solar System AR/Configure AR Renderer")]
@@ -127,7 +215,7 @@ namespace SolarSystemAR.Editor
             Debug.Log("[SolarSystemAR] Android Graphics API set to OpenGLES3 only.");
         }
 
-        [MenuItem("Solar System AR/Build Android Prototype v0.1")]
+        [MenuItem("Solar System AR/Build Android Prototype v0.2")]
         public static void BuildAndroidTestApk()
         {
             CreateOrUpdatePlacementScene();
@@ -136,9 +224,9 @@ namespace SolarSystemAR.Editor
             PlayerSettings.SetApplicationIdentifier(
                 NamedBuildTarget.Android,
                 AndroidApplicationIdentifier);
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = AndroidVersionName;
             PlayerSettings.Android.bundleVersionCode =
-                Mathf.Max(PlayerSettings.Android.bundleVersionCode, 3);
+                Mathf.Max(PlayerSettings.Android.bundleVersionCode, AndroidVersionCode);
 
             var buildDirectory = Path.GetDirectoryName(AndroidBuildPath);
             if (!string.IsNullOrEmpty(buildDirectory))
@@ -224,43 +312,6 @@ namespace SolarSystemAR.Editor
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(planeObject, PlanePrefabPath);
             Object.DestroyImmediate(planeObject);
-            return prefab;
-        }
-
-        private static GameObject CreateOrLoadSunPrefab()
-        {
-            var existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SunPrefabPath);
-            if (existingPrefab != null)
-            {
-                return existingPrefab;
-            }
-
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null)
-            {
-                throw new BuildFailedException(
-                    "Universal Render Pipeline/Lit shader is unavailable.");
-            }
-
-            var sunColor = new Color(1f, 0.38f, 0.02f, 1f);
-            var material = new Material(shader)
-            {
-                name = "Sun Placeholder",
-                color = sunColor,
-            };
-            material.SetColor("_BaseColor", sunColor);
-            material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", sunColor * 2.5f);
-            AssetDatabase.CreateAsset(material, SunMaterialPath);
-
-            var sunObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            sunObject.name = "Sun Placeholder";
-            sunObject.transform.localScale = Vector3.one * 0.15f;
-            Object.DestroyImmediate(sunObject.GetComponent<SphereCollider>());
-            sunObject.GetComponent<Renderer>().sharedMaterial = material;
-
-            var prefab = PrefabUtility.SaveAsPrefabAsset(sunObject, SunPrefabPath);
-            Object.DestroyImmediate(sunObject);
             return prefab;
         }
 
