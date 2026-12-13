@@ -12,7 +12,7 @@ namespace SolarSystemAR.Editor
 {
     /// <summary>
     /// Sinh toàn bộ nội dung thiên thể: PlanetData (nguồn số liệu duy nhất), thang tỉ lệ,
-    /// texture/material, 9 prefab đúng tỉ lệ kích thước và scene demo UI.
+    /// texture/material, 9 prefab theo thang hiển thị khám phá và scene demo UI.
     /// </summary>
     public static class HoangContentSetup
     {
@@ -159,8 +159,8 @@ namespace SolarSystemAR.Editor
             if (scale == null)
             {
                 scale = ScriptableObject.CreateInstance<SolarSystemScale>();
-                // 1 m/AU (thang của Đức) · Trái Đất 3 cm · Mặt Trời 60 cm.
-                scale.Configure(ScaleCalculator.DefaultMetresPerAU, 0.03f, 0.6f);
+                // 1 m/AU · Trái Đất 8 cm · hành tinh tối thiểu 5 cm · Mặt Trời 60 cm.
+                scale.Configure(ScaleCalculator.DefaultMetresPerAU, 0.08f, 0.6f, 0.05f, 0.65f);
                 AssetDatabase.CreateAsset(scale, ScaleAssetPath);
             }
 

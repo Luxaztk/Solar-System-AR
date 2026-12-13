@@ -51,5 +51,32 @@ namespace SolarSystemAR.UI
             position = default;
             return false;
         }
+
+        /// <summary>Đọc trạng thái nhấn/giữ và độ dịch chuyển của con trỏ chính (chạm hoặc chuột trái).</summary>
+        public static bool TryGetActivePointer(out bool pressedThisFrame, out Vector2 position, out Vector2 delta)
+        {
+            var touchscreen = Touchscreen.current;
+            if (touchscreen != null && touchscreen.primaryTouch.press.isPressed)
+            {
+                pressedThisFrame = touchscreen.primaryTouch.press.wasPressedThisFrame;
+                position = touchscreen.primaryTouch.position.ReadValue();
+                delta = touchscreen.primaryTouch.delta.ReadValue();
+                return true;
+            }
+
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.isPressed)
+            {
+                pressedThisFrame = mouse.leftButton.wasPressedThisFrame;
+                position = mouse.position.ReadValue();
+                delta = mouse.delta.ReadValue();
+                return true;
+            }
+
+            pressedThisFrame = false;
+            position = default;
+            delta = default;
+            return false;
+        }
     }
 }

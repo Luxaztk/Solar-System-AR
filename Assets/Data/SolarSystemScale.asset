@@ -13,5 +13,7 @@ MonoBehaviour:
   m_Name: SolarSystemScale
   m_EditorClassIdentifier: Assembly-CSharp::SolarSystemAR.Core.SolarSystemScale
   metresPerAU: 1
-  earthDiameterMetres: 0.03
+  earthDiameterMetres: 0.08
+  minimumPlanetDiameterMetres: 0.05
+  planetSizeCurveExponent: 0.65
   sunDiameterMetres: 0.6

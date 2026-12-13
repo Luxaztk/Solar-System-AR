@@ -26,10 +26,10 @@ namespace SolarSystemAR.Editor
         private const string PlacementScenePath = "Assets/Scenes/ARPlacement.unity";
         private const string PlanePrefabPath = "Assets/Prefabs/ARPlaneVisualizer.prefab";
         private const string MobileRendererPath = "Assets/Settings/Mobile_Renderer.asset";
-        private const string AndroidVersionName = "0.2.0";
-        private const int AndroidVersionCode = 4;
+        private const string AndroidVersionName = "0.4.0";
+        private const int AndroidVersionCode = 7;
         private const string AndroidBuildPath =
-            "Builds/Android/Solar-System-AR-v0.2.apk";
+            "Builds/Android/Solar-System-AR-v0.4.apk";
         private const string UiRootName = "Solar UI";
         private const string InteractionName = "Planet Interaction";
         private const string LocationName = "Location Service";
@@ -89,8 +89,9 @@ namespace SolarSystemAR.Editor
 
             var planeManager = GetOrAddComponent<ARPlaneManager>(xrOrigin.gameObject);
             GetOrAddComponent<ARRaycastManager>(xrOrigin.gameObject);
-            GetOrAddComponent<ARAnchorManager>(xrOrigin.gameObject);
+            var anchorManager = GetOrAddComponent<ARAnchorManager>(xrOrigin.gameObject);
             var placementManager = GetOrAddComponent<ARPlacementManager>(xrOrigin.gameObject);
+            var applicationManager = GetOrAddComponent<ApplicationManager>(xrOrigin.gameObject);
             planeManager.requestedDetectionMode =
                 PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
             planeManager.planePrefab = CreateOrLoadPlanePrefab();
@@ -101,13 +102,14 @@ namespace SolarSystemAR.Editor
             var planets = new GameObject[content.Prefabs.Length - 1];
             System.Array.Copy(content.Prefabs, 1, planets, 0, planets.Length);
             var solarSystem = GetOrAddComponent<SolarSystemManager>(xrOrigin.gameObject);
-            solarSystem.Configure(placementManager, content.Scale, planets, xrOrigin.Camera);
+            solarSystem.Configure(placementManager, content.Scale, planets, xrOrigin.Camera, anchorManager);
 
-            BuildSceneUi(xrOrigin, placementManager, content);
+            BuildSceneUi(xrOrigin, placementManager, applicationManager, solarSystem, content);
 
             EditorUtility.SetDirty(xrOrigin.gameObject);
             EditorUtility.SetDirty(planeManager);
             EditorUtility.SetDirty(placementManager);
+            EditorUtility.SetDirty(applicationManager);
             EditorUtility.SetDirty(solarSystem);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -122,6 +124,7 @@ namespace SolarSystemAR.Editor
         /// trạng thái AR + nút Đặt lại, bảng thông tin, quiz và bảng GPS.
         /// </summary>
         private static void BuildSceneUi(XROrigin xrOrigin, ARPlacementManager placementManager,
+            ApplicationManager applicationManager, SolarSystemManager solarSystem,
             HoangContentSetup.Content content)
         {
             foreach (var name in new[] { UiRootName, InteractionName, LocationName })
@@ -134,11 +137,19 @@ namespace SolarSystemAR.Editor
             var canvas = SolarUiKit.CreateCanvas(UiRootName, null);
             var ui = SolarUiKit.BuildAppUi(canvas.transform, content.Scale, content.Data.Length, arMode: true);
 
-            ui.Hud.AddComponent<ARStatusView>().Configure(placementManager, ui.StatusText, ui.ResetButton);
+            ui.Hud.AddComponent<ARStatusView>().Configure(
+                placementManager, ui.StatusText, ui.ResetButton, applicationManager);
+
+            ui.Hud.AddComponent<ArrowIndicator>().Configure(
+                solarSystem, ui.Discovery, ui.InfoPanel, xrOrigin.Camera,
+                ui.NavigationRoot, ui.NavigationArrow, ui.NavigationLabel, ui.NavigationButton);
 
             var interaction = new GameObject(InteractionName);
-            interaction.AddComponent<PlanetPreviewSelector>()
-                .Configure(xrOrigin.Camera, ui.InfoPanel, ui.Discovery);
+            var selector = interaction.AddComponent<PlanetPreviewSelector>();
+            selector.Configure(xrOrigin.Camera, ui.InfoPanel, ui.Discovery);
+
+            ui.Hud.AddComponent<PlanetRotationController>()
+                .Configure(ui.RotationButton, ui.RotationButtonLabel, selector, ui.InfoPanel);
 
             var location = new GameObject(LocationName).AddComponent<LocationServiceController>();
             var gpsPanel = SolarUiKit.CreateGpsPanel(ui.Hud.transform, out var gpsBody, out var gpsRetry, out var gpsClose);
@@ -215,7 +226,7 @@ namespace SolarSystemAR.Editor
             Debug.Log("[SolarSystemAR] Android Graphics API set to OpenGLES3 only.");
         }
 
-        [MenuItem("Solar System AR/Build Android Prototype v0.2")]
+        [MenuItem("Solar System AR/Build Android MVP v0.4")]
         public static void BuildAndroidTestApk()
         {
             CreateOrUpdatePlacementScene();
@@ -288,7 +299,6 @@ namespace SolarSystemAR.Editor
             var planeObject = new GameObject(
                 "AR Plane Visualizer",
                 typeof(ARPlaneMeshVisualizer),
-                typeof(MeshCollider),
                 typeof(MeshFilter),
                 typeof(MeshRenderer),
                 typeof(LineRenderer));

@@ -42,10 +42,12 @@ Trước đây có hai bộ số lệch nhau:
 | Thông số | Giá trị | Ý nghĩa |
 |---|---:|---|
 | `metresPerAU` | 1 m | Khoảng cách đúng tỉ lệ: Sao Hải Vương cách Mặt Trời ~30 m |
-| `earthDiameterMetres` | 0,03 m | 8 hành tinh đúng tỉ lệ kích thước với nhau: Sao Mộc 0,33 m, Sao Thủy 1,1 cm |
-| `sunDiameterMetres` | 0,6 m | Mặt Trời thu nhỏ còn ~18% (thật ra là 3,3 m ở thang này, sẽ che mất quỹ đạo Sao Thủy và Sao Kim) |
+| `earthDiameterMetres` | 0,08 m | Đường kính hiển thị của Trái Đất, đủ lớn để quan sát và chọn trong AR |
+| `minimumPlanetDiameterMetres` | 0,05 m | Giữ Sao Thủy và Sao Hỏa ở kích thước tối thiểu 5 cm |
+| `planetSizeCurveExponent` | 0,65 | Nén chênh lệch kích thước: vẫn giữ thứ tự tương đối nhưng không để hành tinh đá quá nhỏ |
+| `sunDiameterMetres` | 0,6 m | Mặt Trời thu nhỏ để không che quỹ đạo Sao Thủy và Sao Kim |
 
-Không thể vừa đúng tỉ lệ khoảng cách vừa đúng tỉ lệ kích thước. Ở 1 m/AU, Trái Đất thật chỉ to 0,09 mm. App ghi rõ điều này trong Info Panel của Mặt Trời. Có thể chỉnh ba thông số trong Inspector; `OnValidate` chặn Mặt Trời lớn hơn quỹ đạo Sao Thủy.
+Khoảng cách quỹ đạo vẫn dùng đúng tỉ lệ 1 m/AU. Kích thước thiên thể dùng thang khám phá phi tuyến: Sao Thủy 5 cm, Trái Đất 8 cm, Sao Mộc khoảng 39 cm. App hiển thị đường kính mô hình trong Info Panel để tránh nhầm với tỉ lệ kích thước thật. Có thể chỉnh năm thông số trong Inspector; `OnValidate` chặn Mặt Trời lớn hơn quỹ đạo Sao Thủy.
 
 ## Nguồn và giấy phép
 

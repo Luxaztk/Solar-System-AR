@@ -35,6 +35,7 @@ namespace SolarSystemAR.Editor
         private static Sprite roundedSprite;
         private static Sprite circleSprite;
         private static Sprite glowSprite;
+        private static Sprite arrowSprite;
 
         /// <summary>Các phần UI chính, trả về để scene gắn logic.</summary>
         public sealed class AppUi
@@ -50,6 +51,12 @@ namespace SolarSystemAR.Editor
             public Text StatusText;
             public Button ResetButton;
             public Button GpsButton;
+            public Button RotationButton;
+            public Text RotationButtonLabel;
+            public GameObject NavigationRoot;
+            public RectTransform NavigationArrow;
+            public Text NavigationLabel;
+            public Button NavigationButton;
         }
 
         // ───────────────────────── Dựng toàn bộ UI ─────────────────────────
@@ -71,8 +78,16 @@ namespace SolarSystemAR.Editor
                 : "Chạm vào một thiên thể để xem thông tin");
             if (arMode)
             {
+                ui.NavigationRoot = CreateNavigationBar(
+                    ui.Hud.transform,
+                    out ui.NavigationArrow,
+                    out ui.NavigationLabel,
+                    out ui.NavigationButton);
                 ui.ResetButton = PillButton("ĐẶT LẠI", ui.Hud.transform, SurfaceRaised, TextMain, 28);
                 SetRect(ui.ResetButton.GetComponent<RectTransform>(), new Vector2(0.62f, 0.025f), new Vector2(0.965f, 0.08f), Vector2.zero, Vector2.zero);
+                ui.RotationButton = PillButton("QUAY 1×", ui.Hud.transform, SurfaceRaised, Primary, 26);
+                SetRect(ui.RotationButton.GetComponent<RectTransform>(), new Vector2(0.27f, 0.025f), new Vector2(0.60f, 0.08f), Vector2.zero, Vector2.zero);
+                ui.RotationButtonLabel = ui.RotationButton.GetComponentInChildren<Text>();
                 ui.GpsButton = PillButton("GPS", ui.Hud.transform, SurfaceRaised, TextMain, 28);
                 SetRect(ui.GpsButton.GetComponent<RectTransform>(), new Vector2(0.035f, 0.025f), new Vector2(0.25f, 0.08f), Vector2.zero, Vector2.zero);
             }
@@ -219,6 +234,39 @@ namespace SolarSystemAR.Editor
             text.resizeTextMaxSize = 25;
             SetRect(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 4f), new Vector2(-24f, -4f));
             return text;
+        }
+
+        /// <summary>Thanh điều hướng mũi tên + khoảng cách ARCore (chạm để đổi mục tiêu).</summary>
+        public static GameObject CreateNavigationBar(Transform hud, out RectTransform arrow, out Text label, out Button cycleButton)
+        {
+            var card = Rounded("Navigation Indicator", hud, Hex("#0C1F35", 0.90f), 32f);
+            SetRect(card.rectTransform, new Vector2(0.08f, 0.098f), new Vector2(0.92f, 0.162f), Vector2.zero, Vector2.zero);
+            cycleButton = MakeButton(card);
+
+            var badge = Circle("Arrow Badge", card.transform, SurfaceRaised);
+            badge.raycastTarget = false;
+            SetPoint(badge.rectTransform, new Vector2(0.09f, 0.5f), new Vector2(78f, 78f));
+
+            var arrowObject = new GameObject("Arrow Icon", typeof(RectTransform), typeof(Image));
+            arrowObject.transform.SetParent(badge.transform, false);
+            var arrowImage = arrowObject.GetComponent<Image>();
+            arrowImage.sprite = arrowSprite;
+            arrowImage.color = Primary;
+            arrowImage.raycastTarget = false;
+            arrow = arrowImage.rectTransform;
+            SetPoint(arrow, new Vector2(0.5f, 0.5f), new Vector2(46f, 46f));
+
+            label = Text("Hướng tới Sao Thủy · 0.4 m", card.transform, 27, FontStyle.Bold, TextAnchor.MiddleLeft, TextMain);
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 18;
+            label.resizeTextMaxSize = 27;
+            SetRect(label.rectTransform, new Vector2(0.18f, 0.12f), new Vector2(0.82f, 0.88f), Vector2.zero, Vector2.zero);
+
+            var hint = Text("ĐỔI ↻", card.transform, 22, FontStyle.Bold, TextAnchor.MiddleRight, Primary);
+            SetRect(hint.rectTransform, new Vector2(0.80f, 0.12f), new Vector2(0.95f, 0.88f), Vector2.zero, Vector2.zero);
+
+            card.gameObject.SetActive(false);
+            return card.gameObject;
         }
 
         /// <summary>Bảng chẩn đoán GPS (Canvas) cho LocationDiagnosticsView.</summary>
@@ -514,7 +562,7 @@ namespace SolarSystemAR.Editor
         // ───────────────────────── Sprite UI tự sinh ─────────────────────────
         public static void EnsureSprites()
         {
-            if (roundedSprite != null && circleSprite != null && glowSprite != null) return;
+            if (roundedSprite != null && circleSprite != null && glowSprite != null && arrowSprite != null) return;
             if (!AssetDatabase.IsValidFolder(UiSpriteFolder)) AssetDatabase.CreateFolder("Assets/Art", "UI");
 
             roundedSprite = LoadOrCreateSprite("ui_rounded.png", 128, (x, y, size) =>
@@ -533,6 +581,21 @@ namespace SolarSystemAR.Editor
             {
                 var t = Mathf.Clamp01(Vector2.Distance(new Vector2(x, y), new Vector2(size * 0.5f, size * 0.5f)) / (size * 0.5f));
                 return Mathf.Pow(1f - t, 2.2f);
+            }, Vector4.zero);
+            arrowSprite = LoadOrCreateSprite("ui_arrow.png", 128, (x, y, size) =>
+            {
+                // Mũi tên hướng lên trên (góc 0° = phía trước) có khuyết nhẹ ở đáy.
+                var nx = (x / size - 0.5f) * 2f; // -1..1
+                var ny = (y / size - 0.5f) * 2f; // -1..1
+                var topY = 0.82f;
+                var bottomY = -0.72f;
+                if (ny > topY || ny < bottomY) return 0f;
+                var progress = (topY - ny) / (topY - bottomY); // 0 ở đỉnh, 1 ở đáy
+                var halfWidth = progress * 0.78f;
+                var notchY = bottomY + (1f - Mathf.Clamp01(Mathf.Abs(nx) / 0.78f)) * 0.34f;
+                var edgeSide = (halfWidth - Mathf.Abs(nx)) * size * 0.35f;
+                var edgeBottom = (ny - notchY) * size * 0.35f;
+                return Mathf.Clamp01(Mathf.Min(edgeSide, edgeBottom));
             }, Vector4.zero);
         }
 

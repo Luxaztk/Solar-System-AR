@@ -21,6 +21,9 @@ namespace SolarSystemAR.AR
     public sealed class ARPlacementManager : MonoBehaviour
     {
         private static readonly List<ARRaycastHit> RaycastHits = new();
+        private const TrackableType PrimaryPlacementTypes = TrackableType.PlaneWithinPolygon;
+        private const TrackableType FallbackPlacementTypes =
+            TrackableType.PlaneWithinBounds | TrackableType.PlaneEstimated;
 
         [Header("Placement")]
         [SerializeField]
@@ -29,6 +32,10 @@ namespace SolarSystemAR.AR
         [SerializeField, Min(0.05f)]
         private float m_PlaceholderDiameter = 0.15f;
 
+        [SerializeField, Min(0f)]
+        [Tooltip("Thời gian chờ sau khi AR bắt đầu tracking trước khi cho phép raycast lên mặt phẳng ước lượng.")]
+        private float m_EstimatedPlaneFallbackDelay = 1.5f;
+
         private ARRaycastManager m_RaycastManager;
         private ARAnchorManager m_AnchorManager;
         private ARPlaneManager m_PlaneManager;
@@ -36,6 +43,10 @@ namespace SolarSystemAR.AR
         private GameObject m_SunInstance;
         private Material m_RuntimeSunMaterial;
         private bool m_IsCreatingAnchor;
+        private bool m_HasDetectedPlane;
+        private int m_PlacementGeneration;
+        private float m_ScanStartedAt;
+        private float m_TrackingStartedAt = -1f;
         private string m_StatusMessage =
             "Di chuyển thiết bị để tìm mặt phẳng, sau đó chạm để đặt Mặt Trời.";
 
@@ -74,20 +85,38 @@ namespace SolarSystemAR.AR
             m_RaycastManager = GetComponent<ARRaycastManager>();
             m_AnchorManager = GetComponent<ARAnchorManager>();
             m_PlaneManager = GetComponent<ARPlaneManager>();
+            m_ScanStartedAt = Time.realtimeSinceStartup;
         }
 
         private void OnEnable()
         {
             EnhancedTouchSupport.Enable();
+            if (m_PlaneManager != null)
+            {
+                m_PlaneManager.trackablesChanged.AddListener(HandlePlanesChanged);
+                m_HasDetectedPlane = CountTrackedPlanes() > 0;
+            }
         }
 
         private void OnDisable()
         {
+            if (m_PlaneManager != null)
+            {
+                m_PlaneManager.trackablesChanged.RemoveListener(HandlePlanesChanged);
+            }
+
             EnhancedTouchSupport.Disable();
         }
 
         private void Update()
         {
+            if (ARSession.state == ARSessionState.SessionTracking && m_TrackingStartedAt < 0f)
+            {
+                m_TrackingStartedAt = Time.realtimeSinceStartup;
+                Debug.Log($"[ARPlacement] AR tracking ready after " +
+                          $"{m_TrackingStartedAt - m_ScanStartedAt:F2}s.");
+            }
+
             if (HasPlacement || m_IsCreatingAnchor || Touch.activeTouches.Count == 0)
             {
                 return;
@@ -105,20 +134,114 @@ namespace SolarSystemAR.AR
                 return;
             }
 
-            if (!m_RaycastManager.Raycast(
-                    touch.screenPosition,
-                    RaycastHits,
-                    TrackableType.PlaneWithinPolygon))
+#if !UNITY_EDITOR
+            if (ARSession.state != ARSessionState.SessionTracking)
             {
-                StatusMessage = "Chưa chạm đúng mặt phẳng. Hãy quét thêm rồi thử lại.";
+                StatusMessage = "AR chưa sẵn sàng. Giữ máy ổn định, quét lại xung quanh.";
+                return;
+            }
+#endif
+
+            if (!TryGetPlacementHit(touch.screenPosition, out var hit))
+            {
+                StatusMessage = m_HasDetectedPlane
+                    ? "Đã thấy mặt phẳng, nhưng điểm chạm nằm ngoài vùng đặt. Hãy chạm vào vùng lưới."
+                    : "Chưa nhận diện được mặt phẳng. Hãy quét chậm trên bề mặt có chi tiết.";
+                var trackingDuration = m_TrackingStartedAt < 0f
+                    ? 0f
+                    : Time.realtimeSinceStartup - m_TrackingStartedAt;
+                Debug.Log($"[ARPlacement] Raycast miss at {touch.screenPosition}; " +
+                          $"planes={CountTrackedPlanes()}, trackingFor={trackingDuration:F2}s.");
                 return;
             }
 
-            CreatePlacementAnchorAsync(RaycastHits[0].pose);
+            CreatePlacementAnchorAsync(hit.pose);
+        }
+
+        private bool TryGetPlacementHit(Vector2 screenPosition, out ARRaycastHit hit)
+        {
+            if (m_RaycastManager.Raycast(screenPosition, RaycastHits, PrimaryPlacementTypes))
+            {
+                hit = RaycastHits[0];
+                return true;
+            }
+
+            var trackingDuration = m_TrackingStartedAt < 0f
+                ? 0f
+                : Time.realtimeSinceStartup - m_TrackingStartedAt;
+            if (trackingDuration >= m_EstimatedPlaneFallbackDelay &&
+                m_RaycastManager.Raycast(screenPosition, RaycastHits, FallbackPlacementTypes))
+            {
+                hit = RaycastHits[0];
+                Debug.Log($"[ARPlacement] Used fallback raycast ({hit.hitType}) after " +
+                          $"{trackingDuration:F2}s of tracking.");
+                return true;
+            }
+
+            hit = default;
+            return false;
+        }
+
+        private void HandlePlanesChanged(ARTrackablesChangedEventArgs<ARPlane> eventArgs)
+        {
+            var planeCount = CountTrackedPlanes();
+            if (eventArgs.added.Count > 0)
+            {
+                var elapsed = Time.realtimeSinceStartup - m_ScanStartedAt;
+                foreach (var plane in eventArgs.added)
+                {
+                    Debug.Log($"[ARPlacement] Plane added after {elapsed:F2}s: " +
+                              $"id={plane.trackableId}, alignment={plane.alignment}, " +
+                              $"size={plane.size}, tracking={plane.trackingState}.");
+                }
+            }
+
+            if (eventArgs.added.Count > 0 || eventArgs.removed.Count > 0)
+            {
+                Debug.Log($"[ARPlacement] Plane count={planeCount} " +
+                          $"(added={eventArgs.added.Count}, updated={eventArgs.updated.Count}, " +
+                          $"removed={eventArgs.removed.Count}).");
+            }
+
+            var hadDetectedPlane = m_HasDetectedPlane;
+            m_HasDetectedPlane = planeCount > 0;
+            if (HasPlacement || m_IsCreatingAnchor)
+            {
+                return;
+            }
+
+            if (m_HasDetectedPlane && !hadDetectedPlane)
+            {
+                var elapsed = Time.realtimeSinceStartup - m_ScanStartedAt;
+                StatusMessage = "Đã nhận diện mặt phẳng. Chạm vào vùng lưới để đặt Mặt Trời.";
+                Debug.Log($"[ARPlacement] First usable plane detected after {elapsed:F2}s.");
+            }
+            else if (!m_HasDetectedPlane && hadDetectedPlane)
+            {
+                m_ScanStartedAt = Time.realtimeSinceStartup;
+                StatusMessage = "Mất mặt phẳng. Hãy quét chậm trên bề mặt có chi tiết.";
+            }
+        }
+
+        private int CountTrackedPlanes()
+        {
+            if (m_PlaneManager == null)
+            {
+                return 0;
+            }
+
+            var count = 0;
+            foreach (var _ in m_PlaneManager.trackables)
+            {
+                count++;
+            }
+
+            return count;
         }
 
         private async void CreatePlacementAnchorAsync(Pose hitPose)
         {
+            var generation = m_PlacementGeneration;
             m_IsCreatingAnchor = true;
             StatusMessage = "Đang tạo anchor...";
 
@@ -129,6 +252,16 @@ namespace SolarSystemAR.AR
             }
 
             m_IsCreatingAnchor = false;
+            if (generation != m_PlacementGeneration)
+            {
+                if (result.value != null && !m_AnchorManager.TryRemoveAnchor(result.value))
+                {
+                    Destroy(result.value.gameObject);
+                }
+
+                return;
+            }
+
             if (result.status.IsError() || result.value == null)
             {
                 StatusMessage = $"Không thể tạo anchor ({result.status}). Hãy thử lại.";
@@ -254,6 +387,9 @@ namespace SolarSystemAR.AR
 
         public void ResetPlacement()
         {
+            m_PlacementGeneration++;
+            m_IsCreatingAnchor = false;
+
             if (m_SunInstance != null)
             {
                 Destroy(m_SunInstance);
@@ -277,7 +413,15 @@ namespace SolarSystemAR.AR
             }
 
             SetPlaneVisualization(true);
-            StatusMessage = "Đã đặt lại. Chạm vào mặt phẳng để đặt Mặt Trời.";
+            m_HasDetectedPlane = CountTrackedPlanes() > 0;
+            if (!m_HasDetectedPlane)
+            {
+                m_ScanStartedAt = Time.realtimeSinceStartup;
+            }
+
+            StatusMessage = m_HasDetectedPlane
+                ? "Đã đặt lại. Chạm vào vùng lưới để đặt Mặt Trời."
+                : "Đã đặt lại. Hãy quét chậm để tìm mặt phẳng.";
             Debug.Log("[ARPlacement] Placement reset.");
             PlacementReset?.Invoke();
         }

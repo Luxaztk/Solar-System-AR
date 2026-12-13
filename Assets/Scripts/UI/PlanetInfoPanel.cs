@@ -62,10 +62,12 @@ namespace SolarSystemAR.UI
             {
                 var percent = scale.SunShrinkFactor(data) * 100f;
                 return $"\n<color=#FDB813>Mô hình: Mặt Trời được thu nhỏ còn {percent.ToString("0", culture)}% " +
-                       "để không che quỹ đạo Sao Thủy; các hành tinh đúng tỉ lệ với nhau.</color>";
+                       "để không che quỹ đạo Sao Thủy; kích thước hành tinh được tối ưu để dễ khám phá.</color>";
             }
 
-            return $"\n<color=#22C3F0>Trong mô hình: cách Mặt Trời {scale.DistanceMetres(data).ToString("0.##", culture)} m " +
+            var diameterCentimetres = scale.DiameterMetres(data) * 100f;
+            return $"\n<color=#22C3F0>Trong mô hình: đường kính hiển thị {diameterCentimetres.ToString("0.#", culture)} cm; " +
+                   $"cách Mặt Trời {scale.DistanceMetres(data).ToString("0.##", culture)} m " +
                    $"(1 AU = {scale.MetresPerAU.ToString("0.##", culture)} m).</color>";
         }
 

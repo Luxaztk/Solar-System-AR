@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SolarSystemAR.Core;
 using UnityEngine;
@@ -12,11 +13,16 @@ namespace SolarSystemAR.UI
         [SerializeField, Min(1)] private int totalBodies = 9;
         private readonly HashSet<string> discoveredIds = new();
 
+        public event Action<PlanetData> BodyDiscovered;
+
+        public bool IsDiscovered(PlanetData data) => data != null && discoveredIds.Contains(data.Id);
+
         public void MarkDiscovered(PlanetData data)
         {
             if (data != null && discoveredIds.Add(data.Id))
             {
                 Refresh();
+                BodyDiscovered?.Invoke(data);
             }
         }
 
