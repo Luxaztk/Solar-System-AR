@@ -14,6 +14,8 @@ namespace SolarSystemAR.AR
 
         [SerializeField] private ARPlacementManager placementManager;
         [SerializeField] private ApplicationManager applicationManager;
+        [Tooltip("Nếu có: hiện cảnh báo lệch GPS/ARCore (ưu tiên sau cảnh báo tracking).")]
+        [SerializeField] private DistanceTracker distanceTracker;
         [SerializeField] private Text statusText;
         [SerializeField] private Button resetButton;
 
@@ -53,6 +55,11 @@ namespace SolarSystemAR.AR
                 applicationManager.TrackingHealthChanged += HandleTrackingHealthChanged;
             }
 
+            if (distanceTracker != null)
+            {
+                distanceTracker.DriftStateChanged += HandleTrackingHealthChanged;
+            }
+
             Refresh();
         }
 
@@ -69,6 +76,11 @@ namespace SolarSystemAR.AR
             {
                 applicationManager.TrackingHealthChanged -= HandleTrackingHealthChanged;
             }
+
+            if (distanceTracker != null)
+            {
+                distanceTracker.DriftStateChanged -= HandleTrackingHealthChanged;
+            }
         }
 
         private void HandleStatusChanged(string _) => Refresh();
@@ -83,9 +95,16 @@ namespace SolarSystemAR.AR
                 var hasWarning = applicationManager != null &&
                                  !applicationManager.IsTrackingHealthy &&
                                  !string.IsNullOrEmpty(applicationManager.TrackingWarning);
+                var hasDrift = distanceTracker != null && distanceTracker.HasDriftWarning &&
+                               placementManager != null && placementManager.HasPlacement;
                 if (hasWarning)
                 {
                     statusText.text = applicationManager.TrackingWarning;
+                    statusText.color = WarningColor;
+                }
+                else if (hasDrift)
+                {
+                    statusText.text = distanceTracker.DriftWarning;
                     statusText.color = WarningColor;
                 }
                 else
@@ -106,10 +125,11 @@ namespace SolarSystemAR.AR
 
 #if UNITY_EDITOR
         public void Configure(ARPlacementManager manager, Text status, Button reset,
-            ApplicationManager appManager = null)
+            ApplicationManager appManager = null, DistanceTracker tracker = null)
         {
             placementManager = manager;
             applicationManager = appManager;
+            distanceTracker = tracker;
             statusText = status;
             resetButton = reset;
         }

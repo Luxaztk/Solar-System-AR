@@ -1,4 +1,5 @@
 using System.Globalization;
+using SolarSystemAR.AR;
 using SolarSystemAR.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,6 +13,8 @@ namespace SolarSystemAR.UI
     public sealed class LocationDiagnosticsView : MonoBehaviour
     {
         [SerializeField] private LocationServiceController controller;
+        [Tooltip("Nếu có: thêm khoảng cách ARCore tới Mặt Trời và so sánh quãng đường AR/GPS.")]
+        [SerializeField] private DistanceTracker distanceTracker;
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private Text bodyText;
         [SerializeField] private Button toggleButton;
@@ -50,14 +53,28 @@ namespace SolarSystemAR.UI
                         $"Sai số báo cáo: ±{l.horizontalAccuracy.ToString("F1", c)} m";
             }
 
+            if (distanceTracker != null)
+            {
+                var c = CultureInfo.InvariantCulture;
+                text += distanceTracker.DistanceFromSunMetres >= 0f
+                    ? $"\n\nCách Mặt Trời (ARCore): {distanceTracker.DistanceFromSunMetres.ToString("0.0", c)} m"
+                    : "\n\nChưa đặt Mặt Trời.";
+                text += $"\n{distanceTracker.GpsStatusLine}";
+                if (distanceTracker.HasDriftWarning)
+                {
+                    text += $"\n<color=#FDB813>{distanceTracker.DriftWarning}</color>";
+                }
+            }
+
             bodyText.text = text;
         }
 
 #if UNITY_EDITOR
         public void Configure(LocationServiceController locationController, GameObject root, Text body,
-            Button toggle, Button retry, Button close)
+            Button toggle, Button retry, Button close, DistanceTracker tracker = null)
         {
             controller = locationController;
+            distanceTracker = tracker;
             panelRoot = root;
             bodyText = body;
             toggleButton = toggle;

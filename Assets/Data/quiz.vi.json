@@ -4,6 +4,9 @@
     {"prompt":"Hành tinh nào lớn nhất Hệ Mặt Trời?","options":["Sao Thổ","Sao Mộc","Sao Hải Vương"],"correctIndex":1,"explanation":"Sao Mộc có bán kính trung bình khoảng 69.911 km."},
     {"prompt":"1 AU gần bằng khoảng cách nào?","options":["Mặt Trời–Trái Đất","Trái Đất–Mặt Trăng","Mặt Trời–Sao Hỏa"],"correctIndex":0,"explanation":"Một đơn vị thiên văn là khoảng cách trung bình giữa Trái Đất và Mặt Trời."},
     {"prompt":"Hai hành tinh nào được gọi là các hành tinh khí khổng lồ?","options":["Trái Đất và Sao Hỏa","Sao Mộc và Sao Thổ","Sao Thiên Vương và Sao Hải Vương"],"correctIndex":1,"explanation":"Sao Mộc và Sao Thổ là các hành tinh khí khổng lồ; hai hành tinh xa hơn là các hành tinh băng khổng lồ."},
-    {"prompt":"Hành tinh nào nổi bật với hệ vành đai lớn?","options":["Sao Thổ","Sao Kim","Sao Thủy"],"correctIndex":0,"explanation":"Cả bốn hành tinh khổng lồ đều có vành đai, nhưng vành đai Sao Thổ dễ quan sát nhất."}
+    {"prompt":"Hành tinh nào nổi bật với hệ vành đai lớn?","options":["Sao Thổ","Sao Kim","Sao Thủy"],"correctIndex":0,"explanation":"Cả bốn hành tinh khổng lồ đều có vành đai, nhưng vành đai Sao Thổ dễ quan sát nhất."},
+    {"prompt":"Trong mô hình 1 m = 1 AU, Sao Hải Vương cách Mặt Trời bao xa?","options":["Khoảng 5 m","Khoảng 30 m","Khoảng 100 m"],"correctIndex":1,"explanation":"Sao Hải Vương ở khoảng 30,07 AU nên trong mô hình cách Mặt Trời khoảng 30 m."},
+    {"prompt":"Hành tinh nào có một ngày dài hơn một năm của chính nó?","options":["Sao Hỏa","Sao Kim","Sao Mộc"],"correctIndex":1,"explanation":"Sao Kim tự quay một vòng mất khoảng 243 ngày Trái Đất, trong khi quay quanh Mặt Trời chỉ mất khoảng 224,7 ngày."},
+    {"prompt":"Ánh sáng Mặt Trời mất khoảng bao lâu để tới Trái Đất?","options":["Khoảng 8 giây","Khoảng 8 phút","Khoảng 8 giờ"],"correctIndex":1,"explanation":"Ánh sáng đi 1 AU (khoảng 150 triệu km) mất xấp xỉ 8 phút 20 giây."}
   ]
 }

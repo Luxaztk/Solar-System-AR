@@ -16,8 +16,16 @@ namespace SolarSystemAR.UI
         [SerializeField] private Text[] factValueTexts = new Text[FactCount];
         [SerializeField] private Image accentImage;
         [SerializeField] private Button closeButton;
+        [Tooltip("Nút \"Dẫn đường\" (chỉ có trong scene AR): chọn thiên thể này làm mục tiêu của mũi tên.")]
+        [SerializeField] private Button guideButton;
         [Tooltip("Nếu có: thêm dòng khoảng cách trong mô hình AR và ghi chú Mặt Trời đã thu nhỏ.")]
         [SerializeField] private SolarSystemScale scale;
+
+        /// <summary>Thiên thể đang hiển thị; null khi panel đóng.</summary>
+        public PlanetData CurrentData { get; private set; }
+
+        /// <summary>Người dùng bấm "Dẫn đường" cho thiên thể đang xem.</summary>
+        public event System.Action<PlanetData> GuideRequested;
 
         private void Awake()
         {
@@ -25,6 +33,19 @@ namespace SolarSystemAR.UI
             {
                 closeButton.onClick.AddListener(Hide);
             }
+
+            if (guideButton != null)
+            {
+                guideButton.onClick.AddListener(RequestGuide);
+            }
+        }
+
+        private void RequestGuide()
+        {
+            var data = CurrentData;
+            if (data == null) return;
+            Hide();
+            GuideRequested?.Invoke(data);
         }
 
         public void Show(PlanetData data)
@@ -34,6 +55,7 @@ namespace SolarSystemAR.UI
                 return;
             }
 
+            CurrentData = data;
             titleText.text = data.DisplayName;
             summaryText.text = data.Summary + ScaleNote(data);
             var values = BuildFactValues(data);
@@ -51,6 +73,7 @@ namespace SolarSystemAR.UI
 
         public void Hide()
         {
+            CurrentData = null;
             panelRoot.SetActive(false);
         }
 
@@ -94,9 +117,11 @@ namespace SolarSystemAR.UI
             Text[] factValues,
             Image accent,
             Button close,
-            SolarSystemScale scaleSettings = null)
+            SolarSystemScale scaleSettings = null,
+            Button guide = null)
         {
             scale = scaleSettings;
+            guideButton = guide;
             panelRoot = root;
             titleText = title;
             summaryText = summary;

@@ -38,13 +38,32 @@ namespace SolarSystemAR.UI
                 return;
             }
 
-            infoPanel.Show(picked.Data);
-            if (discoveryProgress != null)
+            Select(picked);
+        }
+
+        /// <summary>
+        /// Chọn một thiên thể như khi người dùng chạm vào nó: mở Info Panel, đánh dấu đã
+        /// khám phá và phát <see cref="Selected"/>. DistanceTracker gọi hàm này khi người
+        /// dùng đi tới sát thiên thể.
+        /// </summary>
+        public void Select(PlanetRuntimeView view)
+        {
+            if (view == null || view.Data == null)
             {
-                discoveryProgress.MarkDiscovered(picked.Data);
+                return;
             }
 
-            Selected?.Invoke(picked);
+            if (infoPanel != null)
+            {
+                infoPanel.Show(view.Data);
+            }
+
+            if (discoveryProgress != null)
+            {
+                discoveryProgress.MarkDiscovered(view.Data);
+            }
+
+            Selected?.Invoke(view);
         }
 
         /// <summary>Tìm thiên thể có vùng chạm chứa điểm chạm; null nếu không có.</summary>

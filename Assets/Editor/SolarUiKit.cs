@@ -72,6 +72,7 @@ namespace SolarSystemAR.Editor
 
             ui.Hud = Rect("HUD", canvas).gameObject;
             SetRect(ui.Hud.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            ui.Hud.AddComponent<SafeAreaFitter>();
             ui.Discovery = CreateDiscoveryBar(ui.Hud.transform, bodyCount, out var quizButton);
             ui.StatusText = CreateStatusChip(ui.Hud.transform, arMode
                 ? "Di chuyển điện thoại chậm để tìm mặt phẳng, sau đó chạm để đặt Mặt Trời."
@@ -93,7 +94,7 @@ namespace SolarSystemAR.Editor
             }
 
             // Info Panel tạo sau HUD để nằm đè lên các nút đáy khi mở.
-            ui.InfoPanel = CreateInfoPanel(canvas, scale);
+            ui.InfoPanel = CreateInfoPanel(canvas, scale, arMode);
             ui.QuizController = CreateQuizPanel(canvas);
             ui.Quiz = ui.QuizController.gameObject;
             CreateMenuAndTutorial(canvas, ui, quizButton, arMode);
@@ -142,16 +143,28 @@ namespace SolarSystemAR.Editor
         }
 
         // ───────────────────────── Bảng thông tin thiên thể ─────────────────────────
-        private static PlanetInfoPanel CreateInfoPanel(Transform parent, SolarSystemScale scale)
+        private static PlanetInfoPanel CreateInfoPanel(Transform parent, SolarSystemScale scale, bool arMode)
         {
             var root = Rounded("Planet Info Panel", parent, Surface, 40f);
             SetRect(root.rectTransform, new Vector2(0.035f, 0.02f), new Vector2(0.965f, 0.375f), Vector2.zero, Vector2.zero);
+            root.gameObject.AddComponent<SafeAreaFitter>();
 
             var accent = Circle("Màu thiên thể", root.transform, SunYellow);
             SetPoint(accent.rectTransform, new Vector2(0.085f, 0.885f), new Vector2(72f, 72f));
 
             var title = Text("Tên thiên thể", root.transform, 46, FontStyle.Bold, TextAnchor.MiddleLeft, TextMain);
-            SetRect(title.rectTransform, new Vector2(0.15f, 0.82f), new Vector2(0.84f, 0.95f), Vector2.zero, Vector2.zero);
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 32;
+            title.resizeTextMaxSize = 46;
+            SetRect(title.rectTransform, new Vector2(0.15f, 0.82f), new Vector2(arMode ? 0.585f : 0.84f, 0.95f), Vector2.zero, Vector2.zero);
+
+            Button guide = null;
+            if (arMode)
+            {
+                // Chọn thiên thể đang xem làm mục tiêu của mũi tên điều hướng (W6-L2).
+                guide = PillButton("DẪN ĐƯỜNG", root.transform, Primary, OnPrimary, 24);
+                SetRect(guide.GetComponent<RectTransform>(), new Vector2(0.6f, 0.835f), new Vector2(0.86f, 0.935f), Vector2.zero, Vector2.zero);
+            }
 
             var close = CircleButton("×", root.transform, SurfaceRaised, TextMain, 46);
             SetPoint(close.GetComponent<RectTransform>(), new Vector2(0.915f, 0.885f), new Vector2(84f, 84f));
@@ -187,7 +200,7 @@ namespace SolarSystemAR.Editor
             }
 
             var component = root.gameObject.AddComponent<PlanetInfoPanel>();
-            component.Configure(root.gameObject, title, summary, values, accent, close, scale);
+            component.Configure(root.gameObject, title, summary, values, accent, close, scale, guide);
             root.gameObject.SetActive(false);
             return component;
         }
@@ -298,6 +311,7 @@ namespace SolarSystemAR.Editor
 
             var card = Rounded("Quiz Card", overlay.transform, Surface, 40f);
             SetRect(card.rectTransform, new Vector2(0.05f, 0.17f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero);
+            card.gameObject.AddComponent<SafeAreaFitter>();
 
             var heading = Text("ĐỐ VUI THIÊN VĂN", card.transform, 26, FontStyle.Bold, TextAnchor.MiddleLeft, SunYellow);
             SetRect(heading.rectTransform, new Vector2(0.06f, 0.92f), new Vector2(0.8f, 0.97f), Vector2.zero, Vector2.zero);
@@ -363,7 +377,7 @@ namespace SolarSystemAR.Editor
             SetPoint(arBadge.rectTransform, new Vector2(0.5f, 0.505f), new Vector2(170f, 74f));
             var arText = Text("AR", arBadge.transform, 46, FontStyle.Bold, TextAnchor.MiddleCenter, OnPrimary);
             SetRect(arText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            var subtitle = Text("Đi bộ qua Hệ Mặt Trời theo đúng tỉ lệ\nngay trên sân trường của bạn", main.transform, 30, FontStyle.Normal, TextAnchor.MiddleCenter, TextMuted);
+            var subtitle = Text("Đi bộ qua Hệ Mặt Trời theo đúng tỉ lệ khoảng cách\nngay trên sân trường của bạn", main.transform, 30, FontStyle.Normal, TextAnchor.MiddleCenter, TextMuted);
             subtitle.lineSpacing = 1.15f;
             SetRect(subtitle.rectTransform, new Vector2(0.08f, 0.39f), new Vector2(0.92f, 0.465f), Vector2.zero, Vector2.zero);
 
@@ -387,8 +401,8 @@ namespace SolarSystemAR.Editor
             var steps = new[]
             {
                 ("Quét mặt phẳng", "Di chuyển điện thoại chậm để nhận diện mặt đất, rồi chạm để đặt Mặt Trời."),
-                ("Đi theo tỉ lệ", "Các hành tinh xếp thẳng hàng theo hướng bạn đang nhìn: đi bộ để lần lượt gặp chúng."),
-                ("Chạm để tìm hiểu", "Chạm vào thiên thể để xem thông tin và mở khóa tiến độ khám phá."),
+                ("Đi theo tỉ lệ", "Hành tinh xếp thẳng hàng theo hướng bạn nhìn, 1 m = 1 AU. Mũi tên ở đáy màn hình chỉ đường."),
+                ("Chạm hoặc đi tới", "Chạm vào thiên thể, hoặc đi tới sát nó, để xem thông tin và mở khóa tiến độ khám phá."),
             };
             for (var i = 0; i < steps.Length; i++)
             {
@@ -407,6 +421,14 @@ namespace SolarSystemAR.Editor
                 stepBody.resizeTextMaxSize = 26;
                 SetRect(stepBody.rectTransform, new Vector2(0.235f, 0.12f), new Vector2(0.95f, 0.52f), Vector2.zero, Vector2.zero);
             }
+
+            // Hướng dẫn an toàn (luồng sử dụng bước 1 trong đặc tả 01).
+            var safety = Text("An toàn: chỉ đi ở nơi bằng phẳng, thoáng, không có xe cộ. Dừng lại khi nhìn màn hình, đừng vừa đi vừa nhìn.",
+                tutorial.transform, 25, FontStyle.Normal, TextAnchor.MiddleCenter, SunYellow);
+            safety.resizeTextForBestFit = true;
+            safety.resizeTextMinSize = 18;
+            safety.resizeTextMaxSize = 25;
+            SetRect(safety.rectTransform, new Vector2(0.08f, 0.238f), new Vector2(0.92f, 0.295f), Vector2.zero, Vector2.zero);
 
             var continueButton = PillButton("BẮT ĐẦU KHÁM PHÁ", tutorial.transform, Primary, OnPrimary, 34);
             SetRect(continueButton.GetComponent<RectTransform>(), new Vector2(0.12f, 0.165f), new Vector2(0.88f, 0.23f), Vector2.zero, Vector2.zero);

@@ -468,9 +468,13 @@ namespace SolarSystemAR.Editor
             ui.Quiz.SetActive(quiz);
         }
 
-        public static void Capture(Camera camera, string path)
+        public static void Capture(Camera camera, string path) => Capture(camera, path, 720, 1280);
+
+        /// <summary>Chụp camera ra PNG với độ phân giải tuỳ chọn (kiểm tra nhiều tỉ lệ màn hình).</summary>
+        public static void Capture(Camera camera, string path, int width, int height)
         {
-            const int width = 720, height = 1280;
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             var previousTarget = camera.targetTexture;
             var previousActive = RenderTexture.active;
