@@ -1,4 +1,5 @@
 using System;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -12,6 +13,16 @@ namespace SolarSystemAR.AR
     [DisallowMultipleComponent]
     public sealed class ApplicationManager : MonoBehaviour
     {
+        [Header("Hiệu năng")]
+        [Tooltip("Khung hình mục tiêu. Android mặc định 30 fps làm hình camera và hành tinh trông giật/trễ.")]
+        [SerializeField, Range(30, 120)] private int m_TargetFrameRate = 60;
+
+        [Tooltip("Chọn cấu hình camera ARCore 60 fps nếu thiết bị hỗ trợ (tracking mượt hơn khi di chuyển).")]
+        [SerializeField] private bool m_PreferHighFrameRateCamera = true;
+
+        [SerializeField] private ARCameraManager m_CameraManager;
+
+        private bool m_CameraConfigured;
         private bool m_IsTrackingHealthy = true;
         private string m_TrackingWarning = string.Empty;
         private int m_PreviousSleepTimeout = SleepTimeout.SystemSetting;
@@ -29,17 +40,69 @@ namespace SolarSystemAR.AR
         {
             m_PreviousSleepTimeout = Screen.sleepTimeout;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = m_TargetFrameRate;
+            if (m_CameraManager == null) m_CameraManager = FindAnyObjectByType<ARCameraManager>();
         }
 
         private void OnEnable()
         {
             ARSession.stateChanged += HandleSessionStateChanged;
+            if (m_CameraManager != null && m_PreferHighFrameRateCamera && !m_CameraConfigured)
+            {
+                m_CameraManager.frameReceived += HandleFirstCameraFrame;
+            }
+
             EvaluateTrackingHealth(forceNotify: true);
         }
 
         private void OnDisable()
         {
             ARSession.stateChanged -= HandleSessionStateChanged;
+            if (m_CameraManager != null) m_CameraManager.frameReceived -= HandleFirstCameraFrame;
+        }
+
+        /// <summary>
+        /// Lần đầu có hình camera: chọn cấu hình 60 fps (độ phân giải gần 1280×720 nhất) nếu có.
+        /// Cấu hình camera chỉ đọc được khi phiên ARCore đã chạy nên không làm trong Awake.
+        /// </summary>
+        private void HandleFirstCameraFrame(ARCameraFrameEventArgs _)
+        {
+            m_CameraManager.frameReceived -= HandleFirstCameraFrame;
+            m_CameraConfigured = true;
+            try
+            {
+                using var configurations = m_CameraManager.GetConfigurations(Allocator.Temp);
+                var best = -1;
+                var bestScore = int.MaxValue;
+                for (var i = 0; i < configurations.Length; i++)
+                {
+                    var config = configurations[i];
+                    if (!config.framerate.HasValue || config.framerate.Value < 60) continue;
+                    var score = Mathf.Abs(config.width - 1280) + Mathf.Abs(config.height - 720);
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        best = i;
+                    }
+                }
+
+                if (best < 0)
+                {
+                    Debug.Log("[ApplicationManager] Thiết bị không có cấu hình camera ARCore 60 fps; giữ mặc định.");
+                    return;
+                }
+
+                var chosen = configurations[best];
+                var current = m_CameraManager.currentConfiguration;
+                if (current.HasValue && current.Value == chosen) return;
+                m_CameraManager.currentConfiguration = chosen;
+                Debug.Log($"[ApplicationManager] Camera ARCore: {chosen}.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[ApplicationManager] Không đổi được cấu hình camera: {exception.Message}");
+            }
         }
 
         private void OnDestroy()
@@ -136,8 +199,8 @@ namespace SolarSystemAR.AR
             {
                 NotTrackingReason.InsufficientLight => $"{baseHint} (thiếu ánh sáng).",
                 NotTrackingReason.ExcessiveMotion => $"{baseHint} (di chuyển chậm lại).",
-                NotTrackingReason.InsufficientFeatures => $"{baseHint} (hướng camera vào bề mặt có chi tiết).",
-                NotTrackingReason.Relocalizing => $"{baseHint} (đang định vị lại vị trí).",
+                NotTrackingReason.InsufficientFeatures => $"{baseHint} (hướng camera vào bề mặt có chi tiết, đừng để vật che sát camera).",
+                NotTrackingReason.Relocalizing => "Đang định vị lại sau khi bị che. Đứng yên 1–2 giây, hướng camera vào chỗ cũ.",
                 NotTrackingReason.CameraUnavailable => "Không thể truy cập camera. Hãy kiểm tra quyền camera.",
                 _ => $"{baseHint}.",
             };

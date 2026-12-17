@@ -23,4 +23,7 @@ MonoBehaviour:
   knownMoons: 2
   displayColor: {r: 0.75686276, g: 0.26666668, b: 0.05490196, a: 1}
   hasRings: 0
+  meanTemperatureC: -65
+  surfaceGravity: 3.7
+  funFact: "C\xF3 n\xFAi l\u1EEDa Olympus Mons cao kho\u1EA3ng 22 km, g\u1EA5p kho\u1EA3ng 2,5 l\u1EA7n \u0111\u1EC9nh Everest."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/

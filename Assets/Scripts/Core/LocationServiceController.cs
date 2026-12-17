@@ -10,13 +10,15 @@ namespace SolarSystemAR.Core
     /// <summary>
     /// Requests device location access and exposes a diagnostic GPS readout.
     /// GPS is for context and diagnostics only; it must not position planets.
+    /// Mặc định KHÔNG xin quyền lúc mở app: quyền được xin khi người dùng đặt
+    /// Mặt Trời (DistanceTracker) hoặc bấm "Yêu cầu / Thử lại" trong bảng GPS.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class LocationServiceController : MonoBehaviour
     {
         [Header("Location Service")]
         [SerializeField]
-        private bool m_RequestOnStart = true;
+        private bool m_RequestOnStart;
 
         [SerializeField, Min(1f)]
         private float m_InitializationTimeoutSeconds = 20f;
@@ -41,6 +43,9 @@ namespace SolarSystemAR.Core
 
         /// <summary>Human-readable permission and service state.</summary>
         public string StatusMessage => m_StatusMessage;
+
+        /// <summary>Dịch vụ vị trí đã được khởi động (sau khi có quyền).</summary>
+        public bool HasRequestedLocation => m_HasRequestedLocation;
 
         private void Start()
         {
@@ -100,8 +105,37 @@ namespace SolarSystemAR.Core
             }
 
             m_HasLocationFix = false;
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Xin quyền tường minh trước khi Start: Input.location.Start không đảm bảo
+            // tự hiện hộp thoại quyền trên mọi phiên bản Android.
+            if (!Permission.HasUserAuthorizedPermission(Permission.FineLocation))
+            {
+                m_StatusMessage = "Đang chờ bạn cấp quyền vị trí...";
+                var callbacks = new PermissionCallbacks();
+                callbacks.PermissionGranted += _ => StartLocationService();
+                callbacks.PermissionDenied += _ =>
+                    m_StatusMessage = "Quyền vị trí bị từ chối. GPS chỉ dùng để chẩn đoán nên app vẫn chạy bình thường; " +
+                                      "có thể cấp lại trong Cài đặt rồi bấm Thử lại.";
+                callbacks.PermissionDeniedAndDontAskAgain += _ =>
+                    m_StatusMessage = "Quyền vị trí bị từ chối vĩnh viễn. Vào Cài đặt > Ứng dụng > Solar System AR > Quyền để bật lại.";
+                Permission.RequestUserPermission(Permission.FineLocation, callbacks);
+                return;
+            }
+#endif
+
+            StartLocationService();
+        }
+
+        private void StartLocationService()
+        {
+            if (this == null)
+            {
+                return;
+            }
+
             m_HasRequestedLocation = true;
-            m_StatusMessage = "Đang yêu cầu quyền và khởi tạo vị trí...";
+            m_StatusMessage = "Đang khởi tạo dịch vụ vị trí...";
 
             try
             {

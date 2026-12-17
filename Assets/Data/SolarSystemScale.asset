@@ -12,8 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f07bf49f18afaef4e99e418457395245, type: 3}
   m_Name: SolarSystemScale
   m_EditorClassIdentifier: Assembly-CSharp::SolarSystemAR.Core.SolarSystemScale
+  displayName: "Ngo\xE0i tr\u1EDDi \xB7 \u0111\xFAng t\u1EC9 l\u1EC7 (~30 m)"
+  distanceMode: 0
   metresPerAU: 1
   earthDiameterMetres: 0.08
   minimumPlanetDiameterMetres: 0.05
   planetSizeCurveExponent: 0.65
   sunDiameterMetres: 0.6
+  arrivalRadiusMinMetres: 0.15
+  arrivalRadiusMaxMetres: 0.6
+  individualAnchorMinMetres: 4

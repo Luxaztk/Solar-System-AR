@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f07bf49f18afaef4e99e418457395245, type: 3}
+  m_Name: SolarSystemScale_Room
+  m_EditorClassIdentifier: Assembly-CSharp::SolarSystemAR.Core.SolarSystemScale
+  displayName: "Trong ph\xF2ng \xB7 thu g\u1ECDn (~3 m)"
+  distanceMode: 1
+  metresPerAU: 0.5
+  earthDiameterMetres: 0.06
+  minimumPlanetDiameterMetres: 0.04
+  planetSizeCurveExponent: 0.5
+  sunDiameterMetres: 0.3
+  arrivalRadiusMinMetres: 0.05
+  arrivalRadiusMaxMetres: 0.25
+  individualAnchorMinMetres: 1000

@@ -26,10 +26,11 @@ namespace SolarSystemAR.Editor
         private const string PlacementScenePath = "Assets/Scenes/ARPlacement.unity";
         private const string PlanePrefabPath = "Assets/Prefabs/ARPlaneVisualizer.prefab";
         private const string MobileRendererPath = "Assets/Settings/Mobile_Renderer.asset";
-        private const string AndroidVersionName = "0.4.0";
-        private const int AndroidVersionCode = 7;
+        private const string MobilePipelinePath = "Assets/Settings/Mobile_RPAsset.asset";
+        private const string AndroidVersionName = "0.9.1";
+        private const int AndroidVersionCode = 9;
         private const string AndroidBuildPath =
-            "Builds/Android/Solar-System-AR-v0.4.apk";
+            "Builds/Android/Solar-System-AR-v0.9.1.apk";
         private const string UiRootName = "Solar UI";
         private const string InteractionName = "Planet Interaction";
         private const string LocationName = "Location Service";
@@ -92,8 +93,18 @@ namespace SolarSystemAR.Editor
             var anchorManager = GetOrAddComponent<ARAnchorManager>(xrOrigin.gameObject);
             var placementManager = GetOrAddComponent<ARPlacementManager>(xrOrigin.gameObject);
             var applicationManager = GetOrAddComponent<ApplicationManager>(xrOrigin.gameObject);
-            planeManager.requestedDetectionMode =
-                PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
+            // Chỉ dò mặt phẳng ngang: Mặt Trời luôn đặt trên sàn/mặt bàn; bỏ dò tường giúp quét
+            // nhanh hơn, đỡ tốn CPU và không đặt nhầm Mặt Trời lên tường/tủ.
+            planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
+
+            // Che khuất theo độ sâu: hành tinh nằm sau vật thật (bàn, ghế, người) sẽ bị che đúng.
+            // Máy không hỗ trợ ARCore Depth thì ARCore tự bỏ qua.
+            var occlusion = GetOrAddComponent<AROcclusionManager>(xrOrigin.Camera.gameObject);
+            occlusion.requestedEnvironmentDepthMode = EnvironmentDepthMode.Fastest;
+            occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.PreferEnvironmentOcclusion;
+            occlusion.requestedHumanStencilMode = HumanSegmentationStencilMode.Disabled;
+            occlusion.requestedHumanDepthMode = HumanSegmentationDepthMode.Disabled;
+            EditorUtility.SetDirty(occlusion);
             planeManager.planePrefab = CreateOrLoadPlanePrefab();
             // Mặt Trời thật (texture, đúng thang SolarSystemScale) thay cho placeholder.
             placementManager.SunPrefab = content.Prefabs[0];
@@ -102,7 +113,8 @@ namespace SolarSystemAR.Editor
             var planets = new GameObject[content.Prefabs.Length - 1];
             System.Array.Copy(content.Prefabs, 1, planets, 0, planets.Length);
             var solarSystem = GetOrAddComponent<SolarSystemManager>(xrOrigin.gameObject);
-            solarSystem.Configure(placementManager, content.Scale, planets, xrOrigin.Camera, anchorManager);
+            // Mặc định "Trong phòng"; ScaleModeSelector trên menu đổi sang "Ngoài trời" lúc chạy.
+            solarSystem.Configure(placementManager, content.RoomScale, planets, xrOrigin.Camera, anchorManager);
 
             BuildSceneUi(xrOrigin, placementManager, applicationManager, solarSystem, content);
 
@@ -135,28 +147,35 @@ namespace SolarSystemAR.Editor
 
             SolarUiKit.EnsureEventSystem();
             var canvas = SolarUiKit.CreateCanvas(UiRootName, null);
-            var ui = SolarUiKit.BuildAppUi(canvas.transform, content.Scale, content.Data.Length, arMode: true);
-
-            ui.Hud.AddComponent<ARStatusView>().Configure(
-                placementManager, ui.StatusText, ui.ResetButton, applicationManager);
-
-            ui.Hud.AddComponent<ArrowIndicator>().Configure(
-                solarSystem, ui.Discovery, ui.InfoPanel, xrOrigin.Camera,
-                ui.NavigationRoot, ui.NavigationArrow, ui.NavigationLabel, ui.NavigationButton);
+            var ui = SolarUiKit.BuildAppUi(canvas.transform, content.RoomScale, content.Data.Length, arMode: true);
+            ui.MainMenu.AddComponent<ScaleModeSelector>().Configure(solarSystem, ui.InfoPanel,
+                content.RoomScale, content.Scale, ui.ScaleModeButton, ui.ScaleModeLabel, ui.ScaleModeHint);
 
             var interaction = new GameObject(InteractionName);
             var selector = interaction.AddComponent<PlanetPreviewSelector>();
             selector.Configure(xrOrigin.Camera, ui.InfoPanel, ui.Discovery);
 
+            var location = new GameObject(LocationName).AddComponent<LocationServiceController>();
+
+            // Khoảng cách theo toạ độ AR + phát hiện khi đi tới thiên thể + đối chiếu GPS (MVP05).
+            var tracker = interaction.AddComponent<DistanceTracker>();
+            tracker.Configure(solarSystem, selector, ui.Discovery, location, xrOrigin.Camera);
+
+            ui.Hud.AddComponent<ARStatusView>().Configure(
+                placementManager, ui.StatusText, ui.ResetButton, applicationManager, tracker);
+
+            ui.Hud.AddComponent<ArrowIndicator>().Configure(
+                solarSystem, ui.Discovery, ui.InfoPanel, xrOrigin.Camera,
+                ui.NavigationRoot, ui.NavigationArrow, ui.NavigationLabel, ui.NavigationButton);
+
             ui.Hud.AddComponent<PlanetRotationController>()
                 .Configure(ui.RotationButton, ui.RotationButtonLabel, selector, ui.InfoPanel);
 
-            var location = new GameObject(LocationName).AddComponent<LocationServiceController>();
             var gpsPanel = SolarUiKit.CreateGpsPanel(ui.Hud.transform, out var gpsBody, out var gpsRetry, out var gpsClose);
             ui.Hud.AddComponent<LocationDiagnosticsView>()
-                .Configure(location, gpsPanel, gpsBody, ui.GpsButton, gpsRetry, gpsClose);
+                .Configure(location, gpsPanel, gpsBody, ui.GpsButton, gpsRetry, gpsClose, tracker);
 
-            CaptureArHudPreview(canvas, xrOrigin.Camera, ui, gpsPanel);
+            CaptureArHudPreview(canvas, xrOrigin.Camera, ui, gpsPanel, content);
 
             ui.MainMenu.SetActive(true);
             ui.Tutorial.SetActive(false);
@@ -167,7 +186,8 @@ namespace SolarSystemAR.Editor
         }
 
         /// <summary>Chụp HUD của scene AR (nền đen thay cho camera) để kiểm tra bố cục.</summary>
-        private static void CaptureArHudPreview(Canvas canvas, Camera camera, SolarUiKit.AppUi ui, GameObject gpsPanel)
+        private static void CaptureArHudPreview(Canvas canvas, Camera arCamera, SolarUiKit.AppUi ui, GameObject gpsPanel,
+            HoangContentSetup.Content content)
         {
             if (Application.isBatchMode == false && !EditorUtility.DisplayDialog(
                     "Solar System AR", "Chụp ảnh preview HUD của scene AR vào docs/hoang/screenshots?", "Chụp", "Bỏ qua"))
@@ -175,29 +195,60 @@ namespace SolarSystemAR.Editor
                 return;
             }
 
-            var previousFlags = camera.clearFlags;
-            var previousColor = camera.backgroundColor;
+            // Camera AR (ARCameraBackground + renderer AR) không vẽ được ở Edit mode nên ảnh v0.4
+            // ra xám trơn: dùng một camera thường tạm thời, nền tối thay cho hình camera.
+            var captureObject = new GameObject("HUD Capture Camera");
+            var camera = captureObject.AddComponent<Camera>();
+            camera.transform.SetPositionAndRotation(arCamera.transform.position, arCamera.transform.rotation);
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.16f, 0.18f, 0.2f);
+            camera.nearClipPlane = 0.01f;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = camera;
             canvas.planeDistance = 1f;
 
-            ui.MainMenu.SetActive(false);
-            ui.Hud.SetActive(true);
-            ui.StatusText.text = "Đã đặt Mặt Trời. Đi dọc theo hướng các hành tinh và chạm để xem thông tin.";
-            ui.ResetButton.gameObject.SetActive(true);
-            ui.Discovery.PreviewCount(2);
-            HoangContentSetup.Capture(camera, "docs/hoang/screenshots/ui-5-ar-hud.png");
-            gpsPanel.SetActive(true);
-            HoangContentSetup.Capture(camera, "docs/hoang/screenshots/ui-6-ar-gps.png");
-            gpsPanel.SetActive(false);
-            ui.Discovery.PreviewCount(0);
+            try
+            {
+                const string dir = "docs/hoang/screenshots/";
+                ui.MainMenu.SetActive(false);
+                ui.Hud.SetActive(true);
+                ui.StatusText.text = "Đã đặt Mặt Trời. Đi dọc theo hướng các hành tinh và chạm để xem thông tin.";
+                ui.ResetButton.gameObject.SetActive(true);
+                ui.Discovery.PreviewCount(2);
+                HoangContentSetup.Capture(camera, dir + "ui-5-ar-hud.png");
 
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.worldCamera = null;
-            camera.clearFlags = previousFlags;
-            camera.backgroundColor = previousColor;
+                gpsPanel.SetActive(true);
+                HoangContentSetup.Capture(camera, dir + "ui-6-ar-gps.png");
+                gpsPanel.SetActive(false);
+
+                // Bảng thông tin trong AR có nút DẪN ĐƯỜNG (W6-L2) + kiểm tra nhiều tỉ lệ màn hình (W5-H3).
+                var earth = System.Array.Find(content.Data, d => d != null && d.Id == "earth") ?? content.Data[3];
+                ui.InfoPanel.Show(earth);
+                HoangContentSetup.Capture(camera, dir + "ui-7-ar-info-guide.png");
+                HoangContentSetup.Capture(camera, dir + "ui-8-ar-info-20x9.png", 720, 1600);
+                HoangContentSetup.Capture(camera, dir + "ui-9-ar-info-tablet.png", 1200, 1600);
+                ui.InfoPanel.Hide();
+                HoangContentSetup.Capture(camera, dir + "ui-10-ar-hud-20x9.png", 720, 1600);
+                HoangContentSetup.Capture(camera, dir + "ui-11-ar-hud-tablet.png", 1200, 1600);
+
+                ui.Hud.SetActive(false);
+                ui.Tutorial.SetActive(true);
+                HoangContentSetup.Capture(camera, dir + "ui-12-tutorial-safety.png");
+                HoangContentSetup.Capture(camera, dir + "ui-13-tutorial-20x9.png", 720, 1600);
+                ui.Tutorial.SetActive(false);
+
+                // Menu chính với nút chọn chế độ Trong phòng / Ngoài trời.
+                ui.MainMenu.SetActive(true);
+                HoangContentSetup.Capture(camera, dir + "ui-1-ar-menu-mode.png");
+                ui.MainMenu.SetActive(false);
+            }
+            finally
+            {
+                ui.Discovery.PreviewCount(0);
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.worldCamera = null;
+                Object.DestroyImmediate(captureObject);
+            }
         }
 
         [MenuItem("Solar System AR/Configure AR Renderer")]
@@ -216,6 +267,26 @@ namespace SolarSystemAR.Editor
             Debug.Log("[SolarSystemAR] AR background renderer features configured on Mobile_Renderer.");
         }
 
+        /// <summary>
+        /// Chất lượng hình "Nét cao" cho Android: render đủ độ phân giải màn hình (trước đây 0,8),
+        /// khử răng cưa MSAA 4×. Texture 2K/ASTC 4×4 do HoangContentSetup đặt.
+        /// </summary>
+        [MenuItem("Solar System AR/Configure Mobile Quality (High)")]
+        public static void ConfigureMobileQuality()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(MobilePipelinePath);
+            if (pipeline == null)
+            {
+                throw new FileNotFoundException("Mobile URP asset was not found.", MobilePipelinePath);
+            }
+
+            pipeline.renderScale = 1f;
+            pipeline.msaaSampleCount = 4;
+            EditorUtility.SetDirty(pipeline);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SolarSystemAR] Mobile quality: render scale 1.0, MSAA 4x.");
+        }
+
         [MenuItem("Solar System AR/Use OpenGLES3 for Android")]
         public static void ConfigureOpenGLES3ForAndroid()
         {
@@ -226,11 +297,12 @@ namespace SolarSystemAR.Editor
             Debug.Log("[SolarSystemAR] Android Graphics API set to OpenGLES3 only.");
         }
 
-        [MenuItem("Solar System AR/Build Android MVP v0.4")]
+        [MenuItem("Solar System AR/Build Android Beta v0.9.1")]
         public static void BuildAndroidTestApk()
         {
             CreateOrUpdatePlacementScene();
             ConfigureARRenderer();
+            ConfigureMobileQuality();
             ConfigureOpenGLES3ForAndroid();
             PlayerSettings.SetApplicationIdentifier(
                 NamedBuildTarget.Android,

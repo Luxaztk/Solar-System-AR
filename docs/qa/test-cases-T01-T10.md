@@ -1,0 +1,54 @@
+# Test case T01–T10 và hồi quy beta (W4-D3, W6-D1)
+
+Phụ trách: Lê Anh Đức · Cập nhật: 16/12/2026 · Bản kiểm thử: APK `v0.9.0` (code 8).
+
+Có hai lớp kiểm thử:
+
+1. **Tự động (EditMode, chạy trong Unity)**: kiểm tra phép tính và cấu hình scene. Chạy được không cần điện thoại. Kết quả thật ở mục 2.
+2. **Trên thiết bị**: T01–T10 theo trang 03 Notion. **Chưa chạy trên v0.9**: cột kết quả để "Chưa test" cho tới khi đo thật.
+
+## 1. Danh sách test case
+
+| ID | Mục tiêu | Các bước chính | Kết quả mong đợi | MVP | Tự động hỗ trợ | Kết quả trên máy |
+|---|---|---|---|---|---|---|
+| T01 | Cài app, cấp / từ chối quyền camera | Cài APK sạch → mở → chọn "Từ chối" camera → mở lại → "Cho phép" | Từ chối: có thông báo rõ, không crash. Cho phép: thấy hình camera | MVP06 | – | Chưa test |
+| T02 | Nhận diện mặt phẳng | Quét sàn 5–10 s | Hiện lưới mặt phẳng, trạng thái chuyển "Chạm để đặt Mặt Trời" | MVP01 | – | Chưa test |
+| T03 | Chạm nhiều lần chỉ có 1 Mặt Trời | Chạm 5 lần liên tiếp lên mặt phẳng | Đúng 1 Mặt Trời + 8 hành tinh | MVP02 | – | Chưa test |
+| T04 | Vị trí 8 hành tinh | Đo bằng thước từ tâm Mặt Trời | Trái Đất 1,00 m · Sao Mộc 5,20 m · Sao Hải Vương 30,07 m (sai số ≤ 5%) | MVP03 | `PlanetDataAndScaleTests`, `ScaleCalculatorTests` | Chưa test |
+| T05 | Chạm vào từng hành tinh; chạm trên UI không đặt | Chạm từng thiên thể; chạm vào nút/bảng | Mở đúng bảng thông tin; chạm UI không đặt / không đổi Mặt Trời | MVP04 | – | Chưa test |
+| T06 | Đặt lại | Bấm "ĐẶT LẠI" → đặt lại ở chỗ khác | Hệ cũ biến mất hoàn toàn, đặt được hệ mới, không có hai Mặt Trời | MVP02, MVP06 | – | Chưa test |
+| T07 | Đi bộ 5 / 10 / 20 / 30 m | Đi thẳng theo tuyến, đọc "Cách Mặt Trời (ARCore)" ở bảng GPS, so thước | Sai lệch ≤ 5% hoặc ≤ 0,5 m; tới gần hành tinh thì bảng thông tin tự mở | MVP05 | `DistanceTrackerTests`, `GeoMathTests` | Chưa test |
+| T08 | Thiếu sáng / che camera | Che camera 5 s, vào chỗ tối | Hiện cảnh báo tracking, bỏ che thì hệ vẫn đúng chỗ | MVP06 | – | Chưa test |
+| T09 | Bật / tắt GPS, từ chối quyền vị trí | Đặt Mặt Trời → từ chối vị trí; tắt Location; bật lại + "Thử lại" | Trạng thái rõ ràng ở bảng GPS, app không treo, hành tinh không bị dịch | MVP05 | `ArPlacementSceneTests.LocationService_DoesNotRequestOnStart` | Chưa test |
+| T10 | Dùng liên tục | Dùng ≥ 15 phút, đặt lại ≥ 5 lần, mở quiz | Không crash, không giật nặng, máy không quá nóng | MVP06 | – | Chưa test |
+
+## 2. Kết quả kiểm thử tự động (EditMode)
+
+File test: `Assets/Editor/Tests/SolarSystemEditModeTests.cs`. Lệnh chạy (đóng Unity Editor trước):
+
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe" -batchmode -projectPath "D:\Solar-System-AR" `
+  -runTests -testPlatform EditMode -testResults "D:\Solar-System-AR\Builds\editmode-results.xml" -logFile -
+```
+
+**Lần chạy 16/12/2026 (Unity 6000.6.0f1, batchmode): 26/26 test đạt, 0 lỗi, 0 bỏ qua.**
+
+| Nhóm test | Kiểm tra | Kết quả |
+|---|---|---|
+| ScaleCalculatorTests | AU → m, nhân tuyến tính 0,5 / 2 m/AU, chặn đầu vào sai, vị trí nằm ngang | Đạt |
+| PlanetDataAndScaleTests | 9 thiên thể đúng AU + thứ tự, 1 m/AU, kích thước giữ thứ tự, Mặt Trời + Sao Thủy không chạm | Đạt |
+| GeoMathTests | Haversine 0,001° vĩ ≈ 111,19 m, kinh độ co theo vĩ độ, ngưỡng drift | Đạt |
+| DistanceTrackerTests | Bán kính "đã tới", không chồng vùng, chọn đúng hành tinh dưới camera, so drift | Đạt |
+| SafeAreaTests | Ánh xạ anchor vào vùng an toàn | Đạt |
+| QuizDataTests | 5–8 câu, đáp án hợp lệ, có giải thích | Đạt |
+| ArPlacementSceneTests | Scene AR là scene build đầu tiên, `DistanceTracker` + nút "DẪN ĐƯỜNG" + `SafeAreaFitter` được gán, không xin vị trí khi khởi động | Đạt |
+
+## 3. Hồi quy beta trên thiết bị (W6-D1)
+
+Mỗi lượt chạy lại T01–T10. Ghi `P` (đạt) / `F` (lỗi, kèm ID bug) / `–` (không chạy).
+
+| Lượt | Ngày | Máy | APK | T01 | T02 | T03 | T04 | T05 | T06 | T07 | T08 | T09 | T10 | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | | | v0.9.0 (8) | | | | | | | | | | | |
+| 2 | | | v0.9.0 (8) | | | | | | | | | | | |
+| 3 | | | | | | | | | | | | | | |

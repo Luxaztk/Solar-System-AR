@@ -23,4 +23,7 @@ MonoBehaviour:
   knownMoons: 1
   displayColor: {r: 0.18039216, g: 0.5254902, b: 0.87058824, a: 1}
   hasRings: 0
+  meanTemperatureC: 15
+  surfaceGravity: 9.8
+  funFact: "H\xE0nh tinh duy nh\u1EA5t \u0111\xE3 bi\u1EBFt c\xF3 n\u01B0\u1EDBc l\u1ECFng tr\xEAn b\u1EC1 m\u1EB7t; kho\u1EA3ng 71% b\u1EC1 m\u1EB7t l\xE0 \u0111\u1EA1i d\u01B0\u01A1ng."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/

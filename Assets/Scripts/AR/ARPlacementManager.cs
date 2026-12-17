@@ -74,6 +74,9 @@ namespace SolarSystemAR.AR
 
         public GameObject SunInstance => m_SunInstance;
 
+        /// <summary>Thang tỉ lệ đang dùng; Mặt Trời mới đặt lấy đường kính theo thang này.</summary>
+        public SolarSystemScale ActiveScale { get; set; }
+
         public GameObject SunPrefab
         {
             get => m_SunPrefab;
@@ -307,6 +310,12 @@ namespace SolarSystemAR.AR
             // vật thể (prefab Mặt Trời theo SolarSystemScale hoặc placeholder),
             // thay vì luôn dùng m_PlaceholderDiameter.
             sun.transform.localRotation = Quaternion.identity;
+            var sunView = sun.GetComponent<PlanetRuntimeView>();
+            if (sunView != null && ActiveScale != null)
+            {
+                sunView.ApplyScale(ActiveScale);
+            }
+
             var radius = GetSphereRadius(sun);
             var anchorScale = Mathf.Max(anchorTransform.lossyScale.y, 1e-5f);
             sun.transform.localPosition = Vector3.up * (radius / anchorScale);

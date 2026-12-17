@@ -27,7 +27,6 @@ namespace SolarSystemAR.UI
 
         private readonly List<PlanetRuntimeView> orderedBodies = new();
         private PlanetRuntimeView currentTarget;
-        private bool manualSelection;
         private float currentAngleZ;
 
         public PlanetRuntimeView CurrentTarget => currentTarget;
@@ -53,6 +52,11 @@ namespace SolarSystemAR.UI
                 discoveryProgress.BodyDiscovered += HandleBodyDiscovered;
             }
 
+            if (infoPanel != null)
+            {
+                infoPanel.GuideRequested += HandleGuideRequested;
+            }
+
             RebuildOrderedBodies();
             SelectNextAutoTarget();
             RefreshVisibility();
@@ -69,6 +73,26 @@ namespace SolarSystemAR.UI
             if (discoveryProgress != null)
             {
                 discoveryProgress.BodyDiscovered -= HandleBodyDiscovered;
+            }
+
+            if (infoPanel != null)
+            {
+                infoPanel.GuideRequested -= HandleGuideRequested;
+            }
+        }
+
+        /// <summary>Nút "Dẫn đường" trên Info Panel: chọn đúng thiên thể đang xem làm mục tiêu.</summary>
+        private void HandleGuideRequested(PlanetData data)
+        {
+            if (orderedBodies.Count == 0) RebuildOrderedBodies();
+            foreach (var body in orderedBodies)
+            {
+                if (body != null && body.Data == data)
+                {
+                    SetTarget(body);
+                    RefreshVisibility();
+                    return;
+                }
             }
         }
 
@@ -130,7 +154,6 @@ namespace SolarSystemAR.UI
 
             if (orderedBodies.Count == 0) return;
 
-            manualSelection = true;
             var currentIndex = currentTarget != null ? orderedBodies.IndexOf(currentTarget) : -1;
             var nextIndex = (currentIndex + 1) % orderedBodies.Count;
             currentTarget = orderedBodies[nextIndex];
@@ -140,13 +163,11 @@ namespace SolarSystemAR.UI
         public void SetTarget(PlanetRuntimeView target)
         {
             if (target == null) return;
-            manualSelection = true;
             currentTarget = target;
         }
 
         private void HandleSystemSpawned(SolarSystemManager _)
         {
-            manualSelection = false;
             RebuildOrderedBodies();
             SelectNextAutoTarget();
             RefreshVisibility();
@@ -156,13 +177,14 @@ namespace SolarSystemAR.UI
         {
             orderedBodies.Clear();
             currentTarget = null;
-            manualSelection = false;
             RefreshVisibility();
         }
 
         private void HandleBodyDiscovered(PlanetData data)
         {
-            if (currentTarget != null && currentTarget.Data == data && !manualSelection)
+            // Tới được mục tiêu (tự chọn hoặc người dùng chọn) thì quay về chế độ tự động:
+            // chỉ tới thiên thể chưa khám phá kế tiếp.
+            if (currentTarget != null && currentTarget.Data == data)
             {
                 SelectNextAutoTarget();
             }

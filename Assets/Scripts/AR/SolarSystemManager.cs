@@ -8,12 +8,14 @@ namespace SolarSystemAR.AR
 {
     /// <summary>
     /// Khi Mặt Trời được đặt, sinh 8 hành tinh thẳng hàng theo hướng người dùng
-    /// đang nhìn. Vị trí tính bằng <see cref="ScaleCalculator.CalculatePosition"/>
-    /// với AU lấy từ <see cref="PlanetData"/> (nguồn số liệu duy nhất) và
-    /// m/AU lấy từ <see cref="SolarSystemScale"/>.
-    /// Các hành tinh gần (<see cref="individualAnchorMinAu"/>) gắn vào anchor Mặt Trời;
-    /// các hành tinh xa (từ Sao Mộc 5.2 AU trở ra) được tạo anchor riêng bằng
-    /// <see cref="ARAnchorManager.TryAddAnchorAsync"/> để giảm trôi khi đi bộ xa.
+    /// đang nhìn. Vị trí tính bằng <see cref="SolarSystemScale.CalculatePosition"/>
+    /// (bên trong gọi <see cref="ScaleCalculator.CalculatePosition"/>) với AU lấy từ
+    /// <see cref="PlanetData"/> (nguồn số liệu duy nhất). Thang đang dùng đổi được lúc chạy
+    /// bằng <see cref="SetScale"/> (chế độ "Trong phòng" / "Đi bộ ngoài trời").
+    /// Hành tinh cách Mặt Trời từ <see cref="SolarSystemScale.IndividualAnchorMinMetres"/>
+    /// trở lên được tạo anchor riêng bằng <see cref="ARAnchorManager.TryAddAnchorAsync"/>
+    /// để giảm trôi khi đi bộ xa; ở chế độ trong phòng mọi hành tinh gắn vào anchor Mặt Trời
+    /// (cần cho quỹ đạo quay sau này).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SolarSystemManager : MonoBehaviour
@@ -24,8 +26,6 @@ namespace SolarSystemAR.AR
         [Tooltip("Prefab 8 hành tinh (mỗi prefab có PlanetRuntimeView + PlanetData).")]
         [SerializeField] private GameObject[] planetPrefabs = Array.Empty<GameObject>();
         [SerializeField] private Camera viewCamera;
-        [Tooltip("Hành tinh có khoảng cách >= giá trị này (AU) sẽ được tạo ARAnchor riêng để giảm trôi.")]
-        [SerializeField, Min(0f)] private float individualAnchorMinAu = 5f;
 
         private readonly List<PlanetRuntimeView> spawned = new();
         private readonly List<ARAnchor> planetAnchors = new();
@@ -46,11 +46,32 @@ namespace SolarSystemAR.AR
         public event Action<SolarSystemManager> SystemSpawned;
         public event Action SystemCleared;
 
+        /// <summary>Phát khi đổi thang tỉ lệ (chế độ).</summary>
+        public event Action<SolarSystemScale> ScaleChanged;
+
+        /// <summary>
+        /// Đổi thang tỉ lệ. Nếu hệ đang hiển thị thì đặt lại để người dùng đặt Mặt Trời mới
+        /// theo thang mới (tránh hành tinh nhảy chỗ ngay trước mặt).
+        /// </summary>
+        public void SetScale(SolarSystemScale newScale)
+        {
+            if (newScale == null || newScale == scale) return;
+            scale = newScale;
+            if (placementManager != null)
+            {
+                placementManager.ActiveScale = newScale;
+                if (placementManager.HasPlacement) placementManager.ResetPlacement();
+            }
+
+            ScaleChanged?.Invoke(newScale);
+        }
+
         private void OnEnable()
         {
             if (placementManager == null) placementManager = GetComponent<ARPlacementManager>();
             if (anchorManager == null) anchorManager = GetComponent<ARAnchorManager>();
             if (placementManager == null) return;
+            if (scale != null) placementManager.ActiveScale = scale;
             placementManager.SunPlaced += HandleSunPlaced;
             placementManager.PlacementReset += Clear;
         }
@@ -91,19 +112,18 @@ namespace SolarSystemAR.AR
                 }
 
                 view.ApplyScale(scale);
-                var worldPosition = ScaleCalculator.CalculatePosition(
-                    origin, LayoutDirection, view.Data.DistanceFromSunAu, scale.MetresPerAU);
+                var worldPosition = scale.CalculatePosition(origin, LayoutDirection, view.Data);
                 instance.transform.position = worldPosition;
                 spawned.Add(view);
 
-                if (anchorManager != null && view.Data.DistanceFromSunAu >= individualAnchorMinAu)
+                if (anchorManager != null && scale.DistanceMetres(view.Data) >= scale.IndividualAnchorMinMetres)
                 {
                     AttachIndividualAnchorAsync(instance.transform, worldPosition, view.Data.Id, generation);
                 }
             }
 
-            Debug.Log($"[SolarSystem] Spawned {spawned.Count} bodies at {scale.MetresPerAU:0.##} m/AU " +
-                      $"towards {LayoutDirection}.");
+            Debug.Log($"[SolarSystem] Spawned {spawned.Count} bodies, scale '{scale.DisplayName}' " +
+                      $"({scale.DistanceMode}, {scale.MetresPerAU:0.##}) towards {LayoutDirection}.");
             SystemSpawned?.Invoke(this);
         }
 

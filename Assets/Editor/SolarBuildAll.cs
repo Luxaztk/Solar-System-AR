@@ -11,6 +11,7 @@ namespace SolarSystemAR.Editor
         {
             HoangContentSetup.Generate();
             ARPlacementSceneSetup.CreateOrUpdatePlacementScene();
+            ARPlacementSceneSetup.ConfigureMobileQuality();
             ScaleTestSceneBuilder.BuildSceneAndRunChecks();
             Debug.Log("[SolarSystemAR] Regenerate everything: done.");
         }

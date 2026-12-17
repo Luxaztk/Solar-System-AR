@@ -40,6 +40,23 @@ namespace SolarSystemAR.Core
         }
 
         /// <summary>
+        /// Compressed (non-linear) model distance: √AU × <paramref name="metresPerSqrtAU"/>.
+        /// Keeps the planets in order and spreads the inner planets out so the whole
+        /// system fits in a room; relative distances are NOT to scale.
+        /// </summary>
+        public static float CompressedAuToMeters(float astronomicalUnits, float metresPerSqrtAU)
+        {
+            ValidateFinite(astronomicalUnits, nameof(astronomicalUnits));
+            if (astronomicalUnits < 0f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(astronomicalUnits), "AU distance must be non-negative.");
+            }
+
+            return AuToMeters(Mathf.Sqrt(astronomicalUnits), metresPerSqrtAU);
+        }
+
+        /// <summary>
         /// Calculates a body's world position as origin plus normalized,
         /// horizontal direction multiplied by its AU distance in metres.
         /// Horizontal means the Unity world XZ plane.

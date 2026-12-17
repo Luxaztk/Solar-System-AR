@@ -1,6 +1,6 @@
 # Solar System AR - Checklist & Roadmap
 
-Cập nhật gần nhất: **13/12/2026**
+Cập nhật gần nhất: **16/12/2026**
 
 ## Quy ước trạng thái
 
@@ -15,7 +15,7 @@ Cập nhật gần nhất: **13/12/2026**
 |---|---|---|---|---|---|---|
 | [x] | Tập hợp dữ liệu AU và chọn scale | Lê Anh Đức | Chờ nghiệm thu | 13/11/2026 | MVP | Bảng AU thống nhất (NASA NSSDC, 3 chữ số) trong `docs/hoang/planet-data.md` + đề xuất tuyến đi 31 m (1 m/AU) trong `docs/gps-direction.md`. Chờ Đức xác nhận địa điểm thật. |
 | [x] | Tìm hiểu tọa độ Unity và GPS | Lê Anh Đức | Chờ nghiệm thu | 13/11/2026 | MVP | Scene thử + ghi chú GPS |
-| [ ] | Kiểm tra điện thoại và địa điểm | Lê Anh Đức | Đang làm | 13/11/2026 | MVP | Checklist thiết bị + test plan |
+| [ ] | Kiểm tra điện thoại và địa điểm | Lê Anh Đức | Đang làm | 13/11/2026 | MVP | Đã có checklist thiết bị + địa điểm + kế hoạch test: `docs/qa/device-checklist-test-plan.md`. **Còn:** điền thông số máy và khảo sát tuyến ≥ 32 m thực tế. |
 | [x] | Phân tích yêu cầu và user flow | Trần Huy Hoàng | Chờ nghiệm thu | 13/11/2026 | MVP | Yêu cầu + flow + Figma wireframe (`docs/hoang/requirements-user-flow.md`) |
 | [x] | Thu thập thông tin 9 thiên thể | Trần Huy Hoàng | Chờ nghiệm thu | 13/11/2026 | MVP | `docs/hoang/planet-data.md` + PlanetData assets |
 | [x] | Học Sphere, Material và tìm asset mẫu | Trần Huy Hoàng | Chờ nghiệm thu | 13/11/2026 | MVP | 9 primitive prefabs, không dùng asset ngoài |
@@ -42,8 +42,8 @@ Cập nhật gần nhất: **13/12/2026**
 | Xong | Nhiệm vụ | Thành viên | Trạng thái | Hạn | Ưu tiên | Sản phẩm bàn giao |
 |---|---|---|---|---|---|---|
 | [x] | Kết nối scale với hệ tọa độ AR | Lê Anh Đức | Chờ nghiệm thu | 27/11/2026 | MVP | `ScaleCalculator.cs` đã được dùng thật: `SolarSystemManager` gọi `CalculatePosition`, `SolarSystemScale` gọi `AuToMeters`. Chờ test trên máy. |
-| [ ] | Tính khoảng cách từ người dùng | Lê Anh Đức | Chưa cập nhật | 27/11/2026 | MVP | `DistanceTracker.cs` + GPS Status |
-| [ ] | QA lần đầu và bug log | Lê Anh Đức | Chưa cập nhật | 27/11/2026 | MVP | Tracking Test Log + bug list |
+| [x] | Tính khoảng cách từ người dùng | Lê Anh Đức | Chờ nghiệm thu | 27/11/2026 | MVP | `Assets/Scripts/AR/DistanceTracker.cs` + `GeoMath.cs`: khoảng cách tới Mặt Trời theo ARCore, tự khám phá khi đi tới, đối chiếu GPS; hiển thị ở bảng GPS. Có EditMode test. Chờ đo T07. |
+| [ ] | QA lần đầu và bug log | Lê Anh Đức | Đang làm | 27/11/2026 | MVP | Bug list B01–B09 từ rà soát mã: `docs/qa/bug-list.md`. **Còn:** tracking test log trên máy (`docs/qa/outdoor-test-report.md` mục 4). |
 | [x] | Làm Start Menu và hướng dẫn | Trần Huy Hoàng | Chờ nghiệm thu | 27/11/2026 | MVP | Main Menu + Tutorial Panel |
 | [x] | Bảng thông tin động và nhãn 3D | Trần Huy Hoàng | Chờ nghiệm thu | 27/11/2026 | MVP | `PlanetInfoPanel.cs` + 9 labels |
 | [x] | Rà soát prefab và nội dung | Trần Huy Hoàng | Chờ nghiệm thu | 27/11/2026 | MVP | `docs/hoang/asset-content-audit.md` |
@@ -55,11 +55,11 @@ Cập nhật gần nhất: **13/12/2026**
 
 | Xong | Nhiệm vụ | Thành viên | Trạng thái | Hạn | Ưu tiên | Sản phẩm bàn giao |
 |---|---|---|---|---|---|---|
-| [ ] | Khảo sát và kiểm thử đường đi ngoài trời | Lê Anh Đức | Chưa cập nhật | 04/12/2026 | MVP | Outdoor Test Report |
-| [ ] | Đánh giá GPS và Geospatial | Lê Anh Đức | Đang làm | 04/12/2026 | MVP | ĐỔI: `docs/gps-direction.md` — GPS chỉ để hiển thị/kiểm tra vị trí, không đặt hành tinh; khoảng cách dùng ARCore; Geospatial/VPS chỉ làm spike. Còn kiểm tra VPS tại địa điểm. |
-| [ ] | Regression và báo cáo lỗi cuối tuần | Lê Anh Đức | Chưa cập nhật | 04/12/2026 | MVP | Test Case Report + backlog fix |
+| [ ] | Khảo sát và kiểm thử đường đi ngoài trời | Lê Anh Đức | Đang làm | 04/12/2026 | MVP | Mẫu báo cáo sẵn sàng: `docs/qa/outdoor-test-report.md`. **Còn:** đo thực địa. |
+| [x] | Đánh giá GPS và Geospatial | Lê Anh Đức | Chờ nghiệm thu | 04/12/2026 | MVP | ĐỔI: `docs/gps-direction.md` — GPS chỉ để đối chiếu (cảnh báo trôi trong `DistanceTracker`), không đặt hành tinh; khoảng cách dùng ARCore. Geospatial/VPS: **bỏ khỏi beta** (`docs/qa/optional-features-evaluation.md`). |
+| [ ] | Regression và báo cáo lỗi cuối tuần | Lê Anh Đức | Đang làm | 04/12/2026 | MVP | Test case T01–T10 + kết quả EditMode test: `docs/qa/test-cases-T01-T10.md`; backlog trong `bug-list.md`. **Còn:** chạy T01–T10 trên máy. |
 | [x] | Tinh chỉnh giao diện và mô hình | Trần Huy Hoàng | Chờ nghiệm thu | 04/12/2026 | MVP | ĐỔI: 9 prefab đúng tỉ lệ (Root→Tilt→Body), texture Solar System Scope 2K (CC BY 4.0), trục nghiêng thật, vành Sao Thổ riêng. Sinh lại bằng `HoangContentSetup`. |
-| [ ] | Thử nghiệm người dùng, cập nhật Figma | Trần Huy Hoàng | Đang làm | 04/12/2026 | MVP | Usability feedback + screenshot |
+| [ ] | Thử nghiệm người dùng, cập nhật Figma | Trần Huy Hoàng | Đang làm | 04/12/2026 | MVP | Mẫu `docs/hoang/usability-review.md` + ảnh UI v0.9. **Còn:** 3–5 người dùng thử thật; Figma (nhóm dùng wireframe ASCII + ảnh chụp thay thế). |
 | [x] | Chuẩn bị quiz và tiến độ khám phá | Trần Huy Hoàng | Chờ nghiệm thu | 04/12/2026 | Bổ sung | Quiz dataset + Discovery UI |
 | [x] | Ổn định anchor và trạng thái AR | Chử Văn Lộc | Chờ nghiệm thu | 04/12/2026 | MVP | `SolarSystemManager.cs` tạo `ARAnchor` riêng cho hành tinh `>= 5 AU` (Sao Mộc → Sao Hải Vương) + `ApplicationManager.cs` & `ARStatusView.cs` cảnh báo khi tracking kém và giữ màn hình sáng. |
 | [x] | Sửa lỗi, tối ưu và tích hợp v0.3 | Chử Văn Lộc | Chờ nghiệm thu | 04/12/2026 | MVP | `Builds/Android/Solar-System-AR-v0.3.apk` (v0.3.0, code 5) build ngày 13/12. Chờ cài/test trên thiết bị thật. |
@@ -69,12 +69,12 @@ Cập nhật gần nhất: **13/12/2026**
 
 | Xong | Nhiệm vụ | Thành viên | Trạng thái | Hạn | Ưu tiên | Sản phẩm bàn giao |
 |---|---|---|---|---|---|---|
-| [ ] | Hoàn thiện scale và GPS tích hợp | Lê Anh Đức | Chưa cập nhật | 11/12/2026 | MVP | `ScaleCalculator` / `DistanceTracker` / GPS status |
-| [ ] | Đo tracking và kiểm thử khoảng cách MVP | Lê Anh Đức | Chưa cập nhật | 11/12/2026 | MVP | Bảng số đo + test log v0.4 |
-| [ ] | Nghiệm thu 6 nhóm MVP | Lê Anh Đức | Chưa cập nhật | 11/12/2026 | MVP | Ma trận MVP01–06 + bug list |
+| [x] | Hoàn thiện scale và GPS tích hợp | Lê Anh Đức | Chờ nghiệm thu | 11/12/2026 | MVP | `ScaleCalculator` + `DistanceTracker` nối vào scene AR; xin quyền vị trí Android tường minh, chỉ khi đặt Mặt Trời; GPS status hiện khoảng cách ARCore + GPS + cảnh báo trôi. |
+| [ ] | Đo tracking và kiểm thử khoảng cách MVP | Lê Anh Đức | Đang làm | 11/12/2026 | MVP | Bảng số đo sẵn (`docs/qa/outdoor-test-report.md` mục 2–3). **Còn:** đo thật với v0.9. |
+| [ ] | Nghiệm thu 6 nhóm MVP | Lê Anh Đức | Đang làm | 11/12/2026 | MVP | `docs/qa/mvp-acceptance-matrix.md`: 6/6 có trong code, 0/6 nghiệm thu trên máy. **Còn:** chạy test case. |
 | [x] | Hoàn thiện giao diện và trải nghiệm MVP | Trần Huy Hoàng | Chờ nghiệm thu | 11/12/2026 | MVP | ĐỔI: UI Canvas thống nhất (`SolarUiKit`) trong cảnh AR — HUD, Info Panel, Quiz, Menu/Tutorial, trạng thái AR, bảng GPS. Bỏ hoàn toàn OnGUI của Lộc/Đức. |
 | [x] | Rà soát mô hình và nội dung giáo dục | Trần Huy Hoàng | Chờ nghiệm thu | 11/12/2026 | MVP | Texture thật + trục nghiêng + fact sheet có nguồn (NASA NSSDC) trong `docs/hoang/planet-data.md`. |
-| [ ] | Kiểm tra UI trên máy và sửa vấn đề usability | Trần Huy Hoàng | Chưa cập nhật | 11/12/2026 | MVP | Checklist UI + bản cập nhật |
+| [ ] | Kiểm tra UI trên máy và sửa vấn đề usability | Trần Huy Hoàng | Đang làm | 11/12/2026 | MVP | Đã sửa: vùng an toàn, nút DẪN ĐƯỜNG, dòng an toàn, tiêu đề co chữ; ảnh 9:16 / 20:9 / tablet: `docs/hoang/ui-checklist-v0.9.md`. **Còn:** kiểm tra trên máy thật. |
 | [x] | Sửa lỗi AR chặn MVP | Chử Văn Lộc | Chờ nghiệm thu | 11/12/2026 | MVP | `ARPlacementManager.cs` (sửa race condition khi reset lúc đang tạo anchor, kiểm tra `ARSessionState.SessionTracking`) + `ApplicationManager.cs` ổn định. |
 | [x] | Hoàn tất tích hợp MVP01–06 | Chử Văn Lộc | Chờ nghiệm thu | 11/12/2026 | MVP | Scene `ARPlacement.unity` tích hợp AR 1 m/AU, anchor riêng `>= 5 AU`, tự quay chuẩn Tây → Đông + nút `QUAY 1×` + vuốt xoay tay, `ArrowIndicator`, `SolarUiKit`, GPS. (Chờ Đức bổ sung `DistanceTracker.cs`.) |
 | [x] | Build và bàn giao APK MVP v0.4 | Chử Văn Lộc | Chờ nghiệm thu | 11/12/2026 | MVP | `Builds/Android/Solar-System-AR-v0.4.apk` (v0.4.0, code 7) build ngày 13/12 + commit & push lên `main`. |
@@ -83,15 +83,15 @@ Cập nhật gần nhất: **13/12/2026**
 
 | Xong | Nhiệm vụ | Thành viên | Trạng thái | Hạn | Ưu tiên | Sản phẩm bàn giao |
 |---|---|---|---|---|---|---|
-| [ ] | Regression beta trên thiết bị thật | Lê Anh Đức | Chưa cập nhật | 18/12/2026 | MVP | Regression log nhiều lượt |
-| [ ] | Kiểm thử và đánh giá tính năng mở rộng | Lê Anh Đức | Chưa cập nhật | 18/12/2026 | Bổ sung | Kết quả test optional / quyết định giữ bỏ |
-| [ ] | Nghiệm thu đóng băng MVP | Lê Anh Đức | Chưa cập nhật | 18/12/2026 | MVP | Biên bản QA v0.9 + giới hạn kỹ thuật |
-| [ ] | Tinh chỉnh UX và mô hình cho beta | Trần Huy Hoàng | Chưa cập nhật | 18/12/2026 | MVP | UI/Prefabs v0.9 |
-| [x] | Quiz và bộ đếm khám phá nếu đủ thời gian | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `QuizManager` + câu hỏi + UI tiến độ |
-| [ ] | Chốt nội dung final và minh chứng UI | Trần Huy Hoàng | Đang làm | 18/12/2026 | MVP | Fact sheet + asset credits + screenshot beta |
-| [ ] | Ổn định bản beta và xử lý lỗi nghiêm trọng | Chử Văn Lộc | Chưa cập nhật | 18/12/2026 | MVP | APK beta v0.9 (core) |
+| [ ] | Regression beta trên thiết bị thật | Lê Anh Đức | Đang làm | 18/12/2026 | MVP | Bảng hồi quy nhiều lượt: `docs/qa/test-cases-T01-T10.md` mục 3. **Còn:** chạy trên máy. |
+| [ ] | Kiểm thử và đánh giá tính năng mở rộng | Lê Anh Đức | Đang làm | 18/12/2026 | Bổ sung | Quyết định giữ / bỏ đã có: `docs/qa/optional-features-evaluation.md`. **Còn:** kết quả test trên máy. |
+| [ ] | Nghiệm thu đóng băng MVP | Lê Anh Đức | Đang làm | 18/12/2026 | MVP | Biên bản + 8 giới hạn kỹ thuật: `docs/qa/qa-v0.9-freeze.md`. **Còn:** kết quả máy thật + chữ ký 3 thành viên. |
+| [x] | Tinh chỉnh UX và mô hình cho beta | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | MVP | UI v0.9 trong `SolarUiKit` (SafeAreaFitter, DẪN ĐƯỜNG, hướng dẫn an toàn); prefab giữ thang v0.4 đã chốt. |
+| [x] | Quiz và bộ đếm khám phá nếu đủ thời gian | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `QuizController` + 8 câu (`Assets/Data/quiz.vi.json`) + bộ đếm khám phá (tăng cả khi đi tới hành tinh). |
+| [x] | Chốt nội dung final và minh chứng UI | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | MVP | `docs/hoang/credits-and-final-content.md` + `planet-data.md` + ảnh beta trong `docs/hoang/screenshots/`. |
+| [ ] | Ổn định bản beta và xử lý lỗi nghiêm trọng | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | `Builds/Android/Solar-System-AR-v0.9.apk` (v0.9.0, code 8) build thành công 16/12; 26/26 EditMode test đạt; sửa B01–B06. **Còn:** cài và test trên máy. |
 | [x] | Điều hướng hành tinh có điều kiện | Chử Văn Lộc | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `ArrowIndicator.cs` tự chọn thiên thể chưa khám phá kế tiếp theo AU + chạm thanh điều hướng (`ĐỔI ↻`) để đổi mục tiêu thủ công. |
-| [ ] | Đóng băng tính năng ngày 18/12 | Chử Văn Lộc | Chưa cập nhật | 18/12/2026 | MVP | Tag beta v0.9 + release notes |
+| [ ] | Đóng băng tính năng ngày 18/12 | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | Release notes: `docs/release-notes-v0.9.md`. **Còn:** gắn tag `v0.9-beta` ngày 18/12 (lệnh trong release notes). |
 
 ## Tuần 7
 
@@ -128,4 +128,5 @@ Cập nhật gần nhất: **13/12/2026**
 - [x] Camera sau hiển thị đúng bằng OpenGLES3.
 - [x] ARCore nhận diện và hiển thị mặt phẳng.
 - [x] Bản `Builds/Android/Solar-System-AR-v0.3.apk` (v0.3.0, code 5) đã cài và kiểm tra trên thiết bị Android (`3c6e9baa`).
-- [ ] Bản `Builds/Android/Solar-System-AR-v0.4.apk` (v0.4.0, code 7) đã build thành công ngày 13/12 (gồm anchor riêng `>= 5 AU`, cảnh báo tracking, `ArrowIndicator`, tự quay chuẩn Tây → Đông + nút `QUAY 1×` + vuốt xoay tay, UI Canvas `SolarUiKit`, GPS); chờ Đức tích hợp `DistanceTracker.cs` và chạy nghiệm thu MVP01–06.
+- [ ] Bản `Builds/Android/Solar-System-AR-v0.4.apk` (v0.4.0, code 7) đã build thành công ngày 13/12 (gồm anchor riêng `>= 5 AU`, cảnh báo tracking, `ArrowIndicator`, tự quay chuẩn Tây → Đông + nút `QUAY 1×` + vuốt xoay tay, UI Canvas `SolarUiKit`, GPS); chờ chạy nghiệm thu MVP01–06.
+- [ ] Bản `Builds/Android/Solar-System-AR-v0.9.apk` (v0.9.0, code 8) build thành công 16/12 (có `DistanceTracker`, nút DẪN ĐƯỜNG, SafeAreaFitter, quiz 8 câu); 26/26 EditMode test đạt. **Chưa cài trên thiết bị.**
