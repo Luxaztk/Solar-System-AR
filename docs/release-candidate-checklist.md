@@ -17,6 +17,7 @@ Phụ trách kỹ thuật: Chử Văn Lộc · Ngày chuẩn bị: 18/12/2026.
 | Kích thước | 47,445,703 byte |
 | SHA-256 | `E944C2121580DBF2BECDCD03C590D9D0F0CF33A355853DBA87FEA576F0165C59` |
 | Chữ ký | Android Debug certificate; RC nội bộ, chưa phải release key |
+| Git | Commit/tag annotated `v1.0.0-rc.1` tạo local; chưa push |
 
 ## Sửa ổn định đưa vào RC
 

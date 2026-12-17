@@ -103,7 +103,7 @@ Cập nhật gần nhất: **16/12/2026**
 | [ ] | Soạn phần báo cáo nội dung và thiết kế | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Báo cáo draft + minh họa |
 | [ ] | Thiết kế slide và lời thuyết trình | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Slide 10–15 trang + phân vai |
 | [ ] | Hoàn thiện kịch bản và hình ảnh demo | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Storyboard + user guide |
-| [ ] | Tạo bản Release Candidate | Chử Văn Lộc | Đang làm | 25/12/2026 | MVP | APK `v1.0.0-rc.1` (code 10), ARM64, SHA-256 trong `docs/release-notes-v1.0.0-rc.1.md`; chờ commit/tag local và test thiết bị. |
+| [x] | Tạo bản Release Candidate | Chử Văn Lộc | Hoàn thành local | 25/12/2026 | MVP | APK `v1.0.0-rc.1` (code 10), ARM64, 40/40 test, tag annotated `v1.0.0-rc.1`; SHA-256 trong release notes. Chưa push; test thiết bị theo mục W6 của Đức/Lộc vẫn mở. |
 | [x] | Viết tài liệu kỹ thuật và README | Chử Văn Lộc | Hoàn thành | 25/12/2026 | MVP | `README.md` + `docs/technical-architecture.md` (sơ đồ module, build, release gate). |
 | [x] | Chuẩn bị phần demo lập trình và backup | Chử Văn Lộc | Hoàn thành | 25/12/2026 | MVP | `docs/demo-technical-script.md`: luồng demo, logcat, lỗi thường gặp và APK dự phòng. |
 
