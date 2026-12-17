@@ -123,7 +123,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7102050245619461669}
-  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 90390aaefa5aba442af94f98667677eb, type: 2}
 --- !u!23 &4330856236368803433
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -266,12 +266,12 @@ TextMesh:
   m_GameObject: {fileID: 7265444307883712243}
   m_Text: "Sao M\u1ED9c"
   m_OffsetZ: 0
-  m_CharacterSize: 0.035
+  m_CharacterSize: 0.0175
   m_LineSpacing: 1
   m_Anchor: 7
   m_Alignment: 1
   m_TabSize: 4
-  m_FontSize: 48
+  m_FontSize: 96
   m_FontStyle: 0
   m_RichText: 1
   m_Font: {fileID: 0}

@@ -7,7 +7,10 @@ using SolarSystemAR.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 namespace SolarSystemAR.Editor.Tests
 {
@@ -47,6 +50,15 @@ namespace SolarSystemAR.Editor.Tests
             var position = ScaleCalculator.CalculatePosition(origin, new Vector3(0f, 3f, 10f), 5.203f);
             Assert.AreEqual(origin.y, position.y, 1e-6f, "Hành tinh phải cùng độ cao với Mặt Trời.");
             Assert.AreEqual(5.203f, Vector3.Distance(origin, position), 1e-4f);
+        }
+
+        [Test]
+        public void CompressedAuToMeters_UsesSquareRoot()
+        {
+            Assert.AreEqual(0.5f, ScaleCalculator.CompressedAuToMeters(1f, 0.5f), 1e-6f);
+            Assert.AreEqual(2.742f, ScaleCalculator.CompressedAuToMeters(30.069f, 0.5f), 1e-3f);
+            Assert.AreEqual(0f, ScaleCalculator.CompressedAuToMeters(0f, 0.5f), 1e-6f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => ScaleCalculator.CompressedAuToMeters(-1f, 0.5f));
         }
 
         [Test]
@@ -116,6 +128,130 @@ namespace SolarSystemAR.Editor.Tests
             var mercuryRadius = scale.DiameterMetres(mercury) * 0.5f;
             Assert.Less(sunRadius + mercuryRadius, scale.DistanceMetres(mercury),
                 "Mặt Trời và Sao Thủy không được chạm nhau.");
+        }
+    }
+
+    public sealed class RoomScaleTests
+    {
+        private static readonly string[] Planets =
+            { "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune" };
+
+        private static PlanetData Load(string id) =>
+            AssetDatabase.LoadAssetAtPath<PlanetData>($"Assets/Data/Planets/{id}.asset");
+
+        private static SolarSystemScale Room =>
+            AssetDatabase.LoadAssetAtPath<SolarSystemScale>("Assets/Data/SolarSystemScale_Room.asset");
+
+        private static SolarSystemScale Walk =>
+            AssetDatabase.LoadAssetAtPath<SolarSystemScale>("Assets/Data/SolarSystemScale.asset");
+
+        [Test]
+        public void Modes_AreConfigured()
+        {
+            Assert.IsNotNull(Room, "Thiếu thang Trong phòng.");
+            Assert.IsFalse(Room.IsTrueToScale);
+            Assert.AreEqual(SolarDistanceMode.SqrtCompressed, Room.DistanceMode);
+            Assert.IsTrue(Walk.IsTrueToScale);
+            Assert.AreEqual(SolarDistanceMode.Linear, Walk.DistanceMode);
+        }
+
+        [Test]
+        public void Room_WholeSystemFitsInARoom()
+        {
+            Assert.LessOrEqual(Room.DistanceMetres(Load("neptune")), 3f, "Sao Hải Vương phải trong ~3 m.");
+            Assert.AreEqual(0.5f, Room.DistanceMetres(Load("earth")), 1e-4f);
+            var previous = 0f;
+            foreach (var id in Planets)
+            {
+                var distance = Room.DistanceMetres(Load(id));
+                Assert.Greater(distance, previous, $"Sai thứ tự: {id}");
+                previous = distance;
+            }
+        }
+
+        [Test]
+        public void Room_BodiesDoNotTouch()
+        {
+            var sunRadius = Room.DiameterMetres(Load("sun")) * 0.5f;
+            Assert.Less(sunRadius + Room.DiameterMetres(Load("mercury")) * 0.5f, Room.DistanceMetres(Load("mercury")),
+                "Mặt Trời chạm Sao Thủy.");
+            for (var i = 0; i + 1 < Planets.Length; i++)
+            {
+                var a = Load(Planets[i]);
+                var b = Load(Planets[i + 1]);
+                // Vành Sao Thổ rộng 2,35 lần bán kính hành tinh.
+                var extentA = Room.DiameterMetres(a) * 0.5f * (a.Id == "saturn" ? 2.35f : 1f);
+                var extentB = Room.DiameterMetres(b) * 0.5f * (b.Id == "saturn" ? 2.35f : 1f);
+                var gap = Room.DistanceMetres(b) - Room.DistanceMetres(a);
+                Assert.Less(extentA + extentB, gap, $"{a.Id} chạm {b.Id}");
+            }
+        }
+
+        [Test]
+        public void Room_PositionMatchesDistance()
+        {
+            var earth = Load("earth");
+            var position = Room.CalculatePosition(Vector3.zero, new Vector3(1f, 0f, 1f), earth);
+            Assert.AreEqual(Room.DistanceMetres(earth), position.magnitude, 1e-4f);
+            Assert.AreEqual(0f, position.y, 1e-6f);
+        }
+
+        [Test]
+        public void Room_UsesSmallerArrivalRadiiAndNoSeparateAnchors()
+        {
+            Assert.Less(Room.ArrivalRadiusMinMetres, Walk.ArrivalRadiusMinMetres);
+            Assert.Greater(Room.IndividualAnchorMinMetres, Room.DistanceMetres(Load("neptune")),
+                "Chế độ trong phòng không tạo anchor riêng (để quay quỹ đạo được).");
+            Assert.LessOrEqual(Walk.IndividualAnchorMinMetres, Walk.DistanceMetres(Load("jupiter")));
+        }
+
+        [Test]
+        public void PlanetData_HasExtraFacts()
+        {
+            foreach (var id in new[] { "sun", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune" })
+            {
+                var data = Load(id);
+                Assert.Greater(data.SurfaceGravity, 0f, id);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(data.FunFact), id);
+            }
+
+            Assert.AreEqual(9.8f, Load("earth").SurfaceGravity, 0.05f);
+            Assert.AreEqual(464f, Load("venus").MeanTemperatureC, 1f);
+        }
+    }
+
+    public sealed class QualitySettingsTests
+    {
+        [Test]
+        public void MobilePipeline_RendersAtFullResolutionWithMsaa()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+            Assert.IsNotNull(pipeline);
+            Assert.AreEqual(1f, pipeline.renderScale, 1e-4f);
+            Assert.AreEqual(4, pipeline.msaaSampleCount);
+        }
+
+        [Test]
+        public void PlanetTextures_Use2kAstc4x4OnAndroid()
+        {
+            foreach (var file in new[] { "earth.jpg", "jupiter.jpg", "sun.jpg" })
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath($"Assets/Art/Textures/Planets/{file}");
+                Assert.IsNotNull(importer, file);
+                var android = importer.GetPlatformTextureSettings("Android");
+                Assert.IsTrue(android.overridden, file);
+                Assert.AreEqual(2048, android.maxTextureSize, file);
+                Assert.AreEqual(TextureImporterFormat.ASTC_4x4, android.format, file);
+            }
+        }
+
+        [Test]
+        public void PlanetPrefabs_UseFineSphereMesh()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Planets/earth.prefab");
+            var mesh = prefab.transform.Find("Tilt/Body").GetComponent<MeshFilter>().sharedMesh;
+            Assert.GreaterOrEqual(mesh.vertexCount, 4000, "Cầu phải mịn hơn sphere mặc định (515 đỉnh).");
+            Assert.AreEqual(1f, mesh.bounds.size.x, 1e-3f);
         }
     }
 
@@ -342,6 +478,28 @@ namespace SolarSystemAR.Editor.Tests
             }
 
             Assert.GreaterOrEqual(count, 3, "HUD, bảng thông tin và thẻ quiz cần SafeAreaFitter.");
+        }
+
+        [Test]
+        public void ScaleModeSelector_IsWired()
+        {
+            var selector = Find<ScaleModeSelector>();
+            Assert.IsNotNull(selector, "Menu chưa có nút chọn chế độ.");
+            foreach (var field in new[] { "solarSystem", "infoPanel", "roomScale", "walkScale", "toggleButton", "label" })
+            {
+                AssertReference(selector, field);
+            }
+        }
+
+        [Test]
+        public void Tracking_HorizontalPlanesAndDepthOcclusion()
+        {
+            var planes = Find<ARPlaneManager>();
+            Assert.IsNotNull(planes);
+            Assert.AreEqual(PlaneDetectionMode.Horizontal, planes.requestedDetectionMode);
+            var occlusion = Find<AROcclusionManager>();
+            Assert.IsNotNull(occlusion, "Thiếu AROcclusionManager trên camera.");
+            Assert.AreEqual(EnvironmentDepthMode.Fastest, occlusion.requestedEnvironmentDepthMode);
         }
 
         [Test]

@@ -18,6 +18,7 @@ namespace SolarSystemAR.Editor
     {
         private const string DataFolder = "Assets/Data/Planets";
         private const string ScaleAssetPath = "Assets/Data/SolarSystemScale.asset";
+        private const string RoomScaleAssetPath = "Assets/Data/SolarSystemScale_Room.asset";
         private const string TextureFolder = "Assets/Art/Textures/Planets";
         private const string MaterialFolder = "Assets/Art/Materials/Planets";
         private const string MeshFolder = "Assets/Art/Meshes";
@@ -74,18 +75,38 @@ namespace SolarSystemAR.Editor
             new("neptune", "Sao Hải Vương", "Hành tinh xa nhất, một thế giới xanh với gió rất mạnh.", 30.069f, 24622f, 60182f, 16.11f, 28.32f, 14, "#4169E1", true),
         };
 
+        /// <summary>
+        /// Thông tin bổ sung cho bảng thông tin (NASA NSSDC Planetary/Sun Fact Sheet):
+        /// nhiệt độ trung bình (°C; Mặt Trời: quang quyển 5.772 K), trọng lực bề mặt (m/s²) và một sự thật thú vị.
+        /// </summary>
+        private static readonly System.Collections.Generic.Dictionary<string, (float TempC, float Gravity, string Fact)> ExtraFacts = new()
+        {
+            ["sun"] = (5500f, 274f, "Chiếm khoảng 99,86% khối lượng của cả Hệ Mặt Trời. Ánh sáng của nó mất khoảng 8 phút 20 giây để tới Trái Đất."),
+            ["mercury"] = (167f, 3.7f, "Gần như không có khí quyển giữ nhiệt: ban ngày khoảng 430 °C, ban đêm xuống khoảng −180 °C."),
+            ["venus"] = (464f, 8.9f, "Nóng nhất Hệ Mặt Trời dù không gần Mặt Trời nhất, vì hiệu ứng nhà kính. Nó tự quay ngược chiều các hành tinh khác."),
+            ["earth"] = (15f, 9.8f, "Hành tinh duy nhất đã biết có nước lỏng trên bề mặt; khoảng 71% bề mặt là đại dương."),
+            ["mars"] = (-65f, 3.7f, "Có núi lửa Olympus Mons cao khoảng 22 km, gấp khoảng 2,5 lần đỉnh Everest."),
+            ["jupiter"] = (-110f, 23.1f, "Vết Đỏ Lớn là một cơn bão rộng hơn cả Trái Đất, đã tồn tại ít nhất vài trăm năm."),
+            ["saturn"] = (-140f, 9.0f, "Khối lượng riêng trung bình chỉ khoảng 0,69 g/cm³, nhỏ hơn cả nước."),
+            ["uranus"] = (-195f, 8.7f, "Trục nghiêng khoảng 98°: mỗi cực lần lượt có khoảng 42 năm ban ngày rồi 42 năm ban đêm."),
+            ["neptune"] = (-200f, 11.0f, "Có gió mạnh nhất Hệ Mặt Trời, có thể vượt 2.000 km/h."),
+        };
+
         public readonly struct Content
         {
-            public Content(PlanetData[] data, GameObject[] prefabs, SolarSystemScale scale)
+            public Content(PlanetData[] data, GameObject[] prefabs, SolarSystemScale scale, SolarSystemScale roomScale)
             {
-                Data = data; Prefabs = prefabs; Scale = scale;
+                Data = data; Prefabs = prefabs; Scale = scale; RoomScale = roomScale;
             }
 
             /// <summary>9 thiên thể, Mặt Trời ở vị trí 0.</summary>
             public PlanetData[] Data { get; }
             /// <summary>9 prefab, Mặt Trời ở vị trí 0.</summary>
             public GameObject[] Prefabs { get; }
+            /// <summary>Thang "Đi bộ ngoài trời" 1 m/AU (đúng tỉ lệ khoảng cách).</summary>
             public SolarSystemScale Scale { get; }
+            /// <summary>Thang "Trong phòng" nén √AU (mặc định khi mở app).</summary>
+            public SolarSystemScale RoomScale { get; }
         }
 
         [MenuItem("Solar System AR/Generate Hoang Content (Data, Prefabs, Demo Scene)")]
@@ -105,16 +126,18 @@ namespace SolarSystemAR.Editor
         {
             EnsureFolders();
             var scale = CreateScaleAsset();
+            var roomScale = CreateRoomScaleAsset();
             var data = CreatePlanetData();
             var prefabs = CreatePrefabs(data, scale);
             AssetDatabase.SaveAssets();
-            return new Content(data, prefabs, scale);
+            return new Content(data, prefabs, scale, roomScale);
         }
 
         /// <summary>Nạp nội dung có sẵn; nếu thiếu thì sinh mới.</summary>
         public static Content LoadOrGenerateContent()
         {
             var scale = AssetDatabase.LoadAssetAtPath<SolarSystemScale>(ScaleAssetPath);
+            var roomScale = AssetDatabase.LoadAssetAtPath<SolarSystemScale>(RoomScaleAssetPath);
             var data = new PlanetData[Definitions.Length];
             var prefabs = new GameObject[Definitions.Length];
             for (var i = 0; i < Definitions.Length; i++)
@@ -127,7 +150,7 @@ namespace SolarSystemAR.Editor
                 }
             }
 
-            return scale == null ? GenerateContent() : new Content(data, prefabs, scale);
+            return scale == null || roomScale == null ? GenerateContent() : new Content(data, prefabs, scale, roomScale);
         }
 
         private static void EnsureFolders()
@@ -164,6 +187,29 @@ namespace SolarSystemAR.Editor
                 AssetDatabase.CreateAsset(scale, ScaleAssetPath);
             }
 
+            // Đúng tỉ lệ khoảng cách: Sao Hải Vương 30 m; hành tinh từ 4 m (Sao Mộc) có anchor riêng.
+            scale.ConfigureMode("Ngoài trời · đúng tỉ lệ (~30 m)", SolarDistanceMode.Linear, 0.15f, 0.6f, 4f);
+            EditorUtility.SetDirty(scale);
+            return scale;
+        }
+
+        /// <summary>
+        /// Thang "Trong phòng": khoảng cách = √AU × 0,5 m → Sao Thủy 0,31 m, Trái Đất 0,5 m,
+        /// Sao Mộc 1,14 m, Sao Hải Vương 2,74 m (vòng quỹ đạo Ø ~5,5 m). Mặt Trời 0,3 m,
+        /// Trái Đất 6 cm, Sao Mộc ~20 cm. Không tạo anchor riêng để cả hệ quay được quanh Mặt Trời.
+        /// </summary>
+        private static SolarSystemScale CreateRoomScaleAsset()
+        {
+            var scale = AssetDatabase.LoadAssetAtPath<SolarSystemScale>(RoomScaleAssetPath);
+            if (scale == null)
+            {
+                scale = ScriptableObject.CreateInstance<SolarSystemScale>();
+                AssetDatabase.CreateAsset(scale, RoomScaleAssetPath);
+            }
+
+            scale.ConfigureMode("Trong phòng · thu gọn (~3 m)", SolarDistanceMode.SqrtCompressed, 0.05f, 0.25f, 1000f);
+            scale.Configure(0.5f, 0.06f, 0.3f, 0.04f, 0.5f);
+            EditorUtility.SetDirty(scale);
             return scale;
         }
 
@@ -183,6 +229,11 @@ namespace SolarSystemAR.Editor
 
                 asset.Configure(d.Id, d.Name, d.Summary, d.Au, d.Radius, d.OrbitDays, d.RotationHours,
                     d.Tilt, d.Moons, d.Color, d.Rings, SourceUrl);
+                if (ExtraFacts.TryGetValue(d.Id, out var extra))
+                {
+                    asset.ConfigureExtraFacts(extra.TempC, extra.Gravity, extra.Fact);
+                }
+
                 EditorUtility.SetDirty(asset);
                 result[i] = asset;
             }
@@ -206,16 +257,19 @@ namespace SolarSystemAR.Editor
             importer.mipmapEnabled = true;
             importer.wrapModeU = clampU ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             importer.wrapModeV = TextureWrapMode.Clamp;
-            importer.anisoLevel = 2;
+            importer.anisoLevel = 8;
+            importer.filterMode = FilterMode.Trilinear;
             importer.maxTextureSize = 2048;
             importer.alphaIsTransparency = fileName.EndsWith(".png");
-            // Android: 1K đủ cho hành tinh vài chục cm và nhẹ RAM.
+            // Android "Nét cao": giữ đủ 2K và nén ASTC 4×4 (8 bit/pixel, gần như không mất chi tiết).
+            // Bản 1K / ASTC 6×6 trước đây làm hành tinh bị mờ khi đứng gần.
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
                 name = "Android",
                 overridden = true,
-                maxTextureSize = 1024,
-                format = TextureImporterFormat.ASTC_6x6,
+                maxTextureSize = 2048,
+                format = TextureImporterFormat.ASTC_4x4,
+                compressionQuality = 100,
             });
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -323,15 +377,74 @@ namespace SolarSystemAR.Editor
             return mesh;
         }
 
+        /// <summary>
+        /// Cầu UV đường kính 1, U theo kinh độ (khớp texture equirectangular), V từ cực Nam (0) tới cực Bắc (1).
+        /// </summary>
+        private static Mesh CreateSphereMesh(int longitudeSegments, int latitudeSegments)
+        {
+            const string path = MeshFolder + "/planet_sphere.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "Planet Sphere" };
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+
+            var columns = longitudeSegments + 1;
+            var vertices = new Vector3[columns * (latitudeSegments + 1)];
+            var normals = new Vector3[vertices.Length];
+            var uvs = new Vector2[vertices.Length];
+            for (var lat = 0; lat <= latitudeSegments; lat++)
+            {
+                var theta = Mathf.PI * lat / latitudeSegments; // 0 = cực Nam, π = cực Bắc
+                var ringRadius = Mathf.Sin(theta);
+                var y = -Mathf.Cos(theta);
+                for (var lon = 0; lon <= longitudeSegments; lon++)
+                {
+                    var phi = 2f * Mathf.PI * lon / longitudeSegments;
+                    var normal = new Vector3(Mathf.Cos(phi) * ringRadius, y, Mathf.Sin(phi) * ringRadius);
+                    var index = lat * columns + lon;
+                    normals[index] = normal;
+                    vertices[index] = normal * 0.5f;
+                    uvs[index] = new Vector2((float)lon / longitudeSegments, (float)lat / latitudeSegments);
+                }
+            }
+
+            var triangles = new int[longitudeSegments * latitudeSegments * 6];
+            var t = 0;
+            for (var lat = 0; lat < latitudeSegments; lat++)
+            {
+                for (var lon = 0; lon < longitudeSegments; lon++)
+                {
+                    var a = lat * columns + lon;
+                    var b = a + 1;
+                    var c = a + columns;
+                    var d = c + 1;
+                    // Mặt hướng ra ngoài (Unity: chiều kim đồng hồ khi nhìn từ ngoài).
+                    triangles[t++] = a; triangles[t++] = c; triangles[t++] = d;
+                    triangles[t++] = a; triangles[t++] = d; triangles[t++] = b;
+                }
+            }
+
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.normals = normals;
+            mesh.uv = uvs;
+            mesh.triangles = triangles;
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
         // ───────────────────────── Prefab ─────────────────────────
         private static GameObject[] CreatePrefabs(IReadOnlyList<PlanetData> data, SolarSystemScale scale)
         {
             var result = new GameObject[Definitions.Length];
-            // Mesh của primitive Sphere chuẩn: đường kính đúng 1 đơn vị.
-            var temp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            var sphereMesh = temp.GetComponent<MeshFilter>().sharedMesh;
-            Object.DestroyImmediate(temp);
-            Debug.Log($"[SolarSystemAR] Sphere mesh '{sphereMesh.name}' size = {sphereMesh.bounds.size.x:0.###}");
+            // Cầu UV mịn 96×48 (đường kính 1): nhìn gần không còn gãy cạnh như sphere mặc định.
+            var sphereMesh = CreateSphereMesh(96, 48);
+            Debug.Log($"[SolarSystemAR] Sphere mesh '{sphereMesh.name}' size = {sphereMesh.bounds.size.x:0.###}, " +
+                      $"{sphereMesh.vertexCount} vertices");
             for (var i = 0; i < Definitions.Length; i++)
             {
                 var d = Definitions[i];
@@ -363,8 +476,9 @@ namespace SolarSystemAR.Editor
                 labelObject.transform.SetParent(root.transform, false);
                 var label = labelObject.GetComponent<TextMesh>();
                 label.text = d.Name;
-                label.fontSize = 48;
-                label.characterSize = 0.035f;
+                // Cỡ font gấp đôi + characterSize giảm một nửa: cùng kích thước, chữ nét gấp đôi.
+                label.fontSize = 96;
+                label.characterSize = 0.0175f;
                 label.anchor = TextAnchor.LowerCenter;
                 label.alignment = TextAlignment.Center;
                 label.color = Color.white;

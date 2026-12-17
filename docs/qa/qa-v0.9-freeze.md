@@ -22,7 +22,7 @@ Phụ trách: Lê Anh Đức · Soạn: 16/12/2026 · Hạn đóng băng: 18/12/
 
 ## 3. Giới hạn kỹ thuật đã biết (ghi vào báo cáo)
 
-1. **Kích thước không cùng tỉ lệ với khoảng cách.** Khoảng cách đúng 1 m/AU; kích thước dùng thang khám phá (Trái Đất 8 cm, mũ 0,65, tối thiểu 5 cm) và Mặt Trời thu còn 0,6 m. Ở 1 m/AU, Trái Đất thật chỉ 0,09 mm. App ghi rõ điều này trong bảng thông tin.
+1. **Kích thước không cùng tỉ lệ với khoảng cách; chế độ "Trong phòng" (v0.9.1) còn nén cả khoảng cách theo √AU** – chỉ chế độ "Ngoài trời" đúng tỉ lệ khoảng cách. Khoảng cách đúng 1 m/AU; kích thước dùng thang khám phá (Trái Đất 8 cm, mũ 0,65, tối thiểu 5 cm) và Mặt Trời thu còn 0,6 m. Ở 1 m/AU, Trái Đất thật chỉ 0,09 mm. App ghi rõ điều này trong bảng thông tin.
 2. **ARCore trôi theo quãng đi.** Đi 30 m, sai số tích luỹ có thể vài phần trăm, nhất là trên nền trơn. Hành tinh ≥ 5 AU có anchor riêng để giảm lệch, nhưng không loại bỏ hoàn toàn.
 3. **GPS chỉ để đối chiếu.** Sai số GPS điện thoại thường 3–10 m, lớn hơn khoảng cách giữa 4 hành tinh trong (≤ 1,5 m), nên GPS không dùng để đặt hay dịch hành tinh. App chỉ cảnh báo khi ARCore và GPS lệch nhau quá max(8 m, 2 × sai số).
 4. **Cần tuyến thẳng ≥ 32 m**, bằng phẳng, đủ sáng, mặt đất có vân. Trong nhà chỉ xem được tới Sao Mộc / Sao Thổ.

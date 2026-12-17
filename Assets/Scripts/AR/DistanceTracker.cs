@@ -136,7 +136,13 @@ namespace SolarSystemAR.AR
         {
             positionsBuffer.Clear();
             foreach (var body in bodies) positionsBuffer.Add(body.transform.position);
-            ComputeArrivalRadii(positionsBuffer, minArrivalRadiusMetres, maxArrivalRadiusMetres, arrivalRadii);
+
+            // Thang đang dùng quyết định bán kính: trong phòng hành tinh cách nhau ~10 cm nên
+            // vùng "đã tới" nhỏ hơn nhiều so với chế độ đi bộ ngoài trời.
+            var scale = solarSystem != null ? solarSystem.Scale : null;
+            var minRadius = scale != null ? scale.ArrivalRadiusMinMetres : minArrivalRadiusMetres;
+            var maxRadius = scale != null ? scale.ArrivalRadiusMaxMetres : maxArrivalRadiusMetres;
+            ComputeArrivalRadii(positionsBuffer, minRadius, maxRadius, arrivalRadii);
         }
 
         private void Update()

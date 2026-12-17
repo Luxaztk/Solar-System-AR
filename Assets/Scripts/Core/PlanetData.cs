@@ -23,6 +23,11 @@ namespace SolarSystemAR.Core
         [SerializeField, Min(0)] private int knownMoons;
         [SerializeField] private Color displayColor = Color.white;
         [SerializeField] private bool hasRings;
+        [Tooltip("Nhiệt độ trung bình (°C). Mặt Trời: nhiệt độ bề mặt quang quyển.")]
+        [SerializeField] private float meanTemperatureC;
+        [Tooltip("Gia tốc trọng trường bề mặt (m/s²); khí khổng lồ tính ở mức áp suất 1 bar.")]
+        [SerializeField, Min(0f)] private float surfaceGravity;
+        [SerializeField, TextArea(2, 4)] private string funFact;
         [SerializeField] private string sourceUrl;
 
         public string Id => id;
@@ -37,6 +42,9 @@ namespace SolarSystemAR.Core
         public int KnownMoons => knownMoons;
         public Color DisplayColor => displayColor;
         public bool HasRings => hasRings;
+        public float MeanTemperatureC => meanTemperatureC;
+        public float SurfaceGravity => surfaceGravity;
+        public string FunFact => funFact;
         public string SourceUrl => sourceUrl;
         public bool IsStar => distanceFromSunAu <= 0f;
 
@@ -67,6 +75,13 @@ namespace SolarSystemAR.Core
             displayColor = newDisplayColor;
             hasRings = newHasRings;
             sourceUrl = newSourceUrl;
+        }
+
+        public void ConfigureExtraFacts(float newMeanTemperatureC, float newSurfaceGravity, string newFunFact)
+        {
+            meanTemperatureC = newMeanTemperatureC;
+            surfaceGravity = newSurfaceGravity;
+            funFact = newFunFact;
         }
 #endif
     }

@@ -1,3 +1,21 @@
+# Solar System AR – Beta v0.9.1 (17/12/2026)
+
+APK: `Builds/Android/Solar-System-AR-v0.9.1.apk` · version `0.9.1` · code `9`. Sửa theo phản hồi khi thử v0.9 trên điện thoại. Chi tiết trong `docs/scale-quality-tracking-v0.9.1.md`.
+
+- **Hai chế độ tỉ lệ** (nút CHẾ ĐỘ trên menu):
+  - *Trong phòng*: mặc định, khoảng cách nén √AU, cả hệ ~2,7 m, chuẩn bị cho quỹ đạo quay.
+  - *Ngoài trời*: đúng tỉ lệ 1 m = 1 AU.
+- **Nét hơn**: texture 2K ASTC 4×4, render scale 1,0, MSAA 4×, lưới cầu 96×48, nhãn 3D nét gấp đôi.
+- **Nhiều thông tin hơn**: thêm nhiệt độ, trọng lực và "Bạn có biết?" cho 9 thiên thể.
+- **Tracking**:
+  - chạy 60 fps, chọn camera ARCore 60 fps nếu có;
+  - che khuất theo độ sâu;
+  - chỉ dò mặt phẳng ngang;
+  - thông báo định vị lại rõ hơn.
+- EditMode test: 38/38 đạt. APK 47,4 MB (v0.9 là 33,3 MB; phần tăng chủ yếu do texture 2K).
+
+---
+
 # Solar System AR – Beta v0.9 (đóng băng tính năng 18/12/2026)
 
 APK: `Builds/Android/Solar-System-AR-v0.9.apk` · version `0.9.0` · code `8` · package `com.solarsystemar.app`
