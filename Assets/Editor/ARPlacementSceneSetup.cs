@@ -27,10 +27,18 @@ namespace SolarSystemAR.Editor
         private const string PlanePrefabPath = "Assets/Prefabs/ARPlaneVisualizer.prefab";
         private const string MobileRendererPath = "Assets/Settings/Mobile_Renderer.asset";
         private const string MobilePipelinePath = "Assets/Settings/Mobile_RPAsset.asset";
-        private const string AndroidVersionName = "0.9.1";
-        private const int AndroidVersionCode = 9;
-        private const string AndroidBuildPath =
+        private const string BetaVersionName = "0.9.1";
+        private const int BetaVersionCode = 9;
+        private const string BetaBuildPath =
             "Builds/Android/Solar-System-AR-v0.9.1.apk";
+        private const string ReleaseCandidateVersionName = "1.0.0-rc.1";
+        private const int ReleaseCandidateVersionCode = 10;
+        private const string ReleaseCandidateBuildPath =
+            "Builds/Android/Solar-System-AR-v1.0.0-rc.1.apk";
+        private const string FinalVersionName = "1.0.0";
+        private const int FinalVersionCode = 11;
+        private const string FinalBuildPath =
+            "Builds/Android/Solar-System-AR-v1.0.0.apk";
         private const string UiRootName = "Solar UI";
         private const string InteractionName = "Planet Interaction";
         private const string LocationName = "Location Service";
@@ -189,7 +197,9 @@ namespace SolarSystemAR.Editor
         private static void CaptureArHudPreview(Canvas canvas, Camera arCamera, SolarUiKit.AppUi ui, GameObject gpsPanel,
             HoangContentSetup.Content content)
         {
-            if (Application.isBatchMode == false && !EditorUtility.DisplayDialog(
+            // Build/CI không được ghi đè minh chứng UI. Ảnh preview chỉ sinh khi người dùng
+            // chủ động chạy setup trong Editor và xác nhận hộp thoại.
+            if (Application.isBatchMode || !EditorUtility.DisplayDialog(
                     "Solar System AR", "Chụp ảnh preview HUD của scene AR vào docs/hoang/screenshots?", "Chụp", "Bỏ qua"))
             {
                 return;
@@ -300,18 +310,48 @@ namespace SolarSystemAR.Editor
         [MenuItem("Solar System AR/Build Android Beta v0.9.1")]
         public static void BuildAndroidTestApk()
         {
-            CreateOrUpdatePlacementScene();
+            BuildAndroid(BetaVersionName, BetaVersionCode, BetaBuildPath);
+        }
+
+        [MenuItem("Solar System AR/Build Android Release Candidate v1.0.0-rc.1")]
+        public static void BuildAndroidReleaseCandidate()
+        {
+            BuildAndroid(
+                ReleaseCandidateVersionName,
+                ReleaseCandidateVersionCode,
+                ReleaseCandidateBuildPath);
+        }
+
+        /// <summary>
+        /// Build final chỉ chạy sau khi QA điền đủ T01–T10 và nhóm ký biên bản đóng băng.
+        /// Pipeline được chuẩn bị sẵn để final không phải sửa tay version/path.
+        /// </summary>
+        [MenuItem("Solar System AR/Build Android Final v1.0.0")]
+        public static void BuildAndroidFinal()
+        {
+            BuildAndroid(FinalVersionName, FinalVersionCode, FinalBuildPath);
+        }
+
+        private static void BuildAndroid(string versionName, int versionCode, string buildPath)
+        {
+            // Build phải đóng gói đúng scene đã review/test, không tự tái sinh scene và ảnh UI.
+            // Khi cần tái sinh asset, dùng menu Regenerate Everything trước rồi review diff riêng.
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(PlacementScenePath) == null)
+            {
+                throw new BuildFailedException($"Missing release scene: {PlacementScenePath}");
+            }
+
             ConfigureARRenderer();
             ConfigureMobileQuality();
             ConfigureOpenGLES3ForAndroid();
             PlayerSettings.SetApplicationIdentifier(
                 NamedBuildTarget.Android,
                 AndroidApplicationIdentifier);
-            PlayerSettings.bundleVersion = AndroidVersionName;
+            PlayerSettings.bundleVersion = versionName;
             PlayerSettings.Android.bundleVersionCode =
-                Mathf.Max(PlayerSettings.Android.bundleVersionCode, AndroidVersionCode);
+                Mathf.Max(PlayerSettings.Android.bundleVersionCode, versionCode);
 
-            var buildDirectory = Path.GetDirectoryName(AndroidBuildPath);
+            var buildDirectory = Path.GetDirectoryName(buildPath);
             if (!string.IsNullOrEmpty(buildDirectory))
             {
                 Directory.CreateDirectory(buildDirectory);
@@ -324,7 +364,7 @@ namespace SolarSystemAR.Editor
             var buildOptions = new BuildPlayerOptions
             {
                 scenes = scenePaths,
-                locationPathName = AndroidBuildPath,
+                locationPathName = buildPath,
                 target = BuildTarget.Android,
                 options = BuildOptions.None,
             };
@@ -336,7 +376,7 @@ namespace SolarSystemAR.Editor
                     $"Android build failed with result {report.summary.result}.");
             }
 
-            Debug.Log($"[SolarSystemAR] Android test APK built: {AndroidBuildPath}");
+            Debug.Log($"[SolarSystemAR] Android {versionName} APK built: {buildPath}");
         }
 
         private static void EnsureRendererFeature<T>(UniversalRendererData rendererData)

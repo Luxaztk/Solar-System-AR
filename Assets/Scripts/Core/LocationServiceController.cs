@@ -73,16 +73,41 @@ namespace SolarSystemAR.Core
                 }
 
                 m_LastLocation = service.lastData;
-                m_HasLocationFix = m_LastLocation.timestamp > 0d;
+                m_HasLocationFix = HasUsableFix(
+                    service.status,
+                    service.isEnabledByUser,
+                    m_LastLocation.timestamp);
                 m_StatusMessage = m_HasLocationFix
                     ? "Đã nhận dữ liệu vị trí; độ chính xác do thiết bị báo."
                     : "Dịch vụ đang chạy, chờ bản ghi vị trí đầu tiên.";
             }
-            else if (service.status == LocationServiceStatus.Failed)
+            else
             {
+                // Không giữ lại fix cũ khi Android dừng GPS hoặc Unity đang khởi tạo lại
+                // service. DistanceTracker chỉ được phép so sánh với bản ghi đang hợp lệ.
                 m_HasLocationFix = false;
-                m_StatusMessage = GetFailureMessage();
+                switch (service.status)
+                {
+                    case LocationServiceStatus.Failed:
+                        m_StatusMessage = GetFailureMessage();
+                        break;
+                    case LocationServiceStatus.Initializing:
+                        m_StatusMessage = "Đang khởi tạo dịch vụ vị trí...";
+                        break;
+                    case LocationServiceStatus.Stopped:
+                        m_StatusMessage = "Dịch vụ vị trí đã dừng. Bấm Thử lại để khởi động lại.";
+                        break;
+                }
             }
+        }
+
+        /// <summary>
+        /// Một bản ghi chỉ hợp lệ khi service đang chạy, vị trí được bật và timestamp dương.
+        /// Tách thành hàm thuần để kiểm thử regression trạng thái GPS dừng/khởi tạo lại.
+        /// </summary>
+        public static bool HasUsableFix(LocationServiceStatus status, bool isEnabledByUser, double timestamp)
+        {
+            return status == LocationServiceStatus.Running && isEnabledByUser && timestamp > 0d;
         }
 
         /// <summary>

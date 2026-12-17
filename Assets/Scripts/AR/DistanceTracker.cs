@@ -216,9 +216,14 @@ namespace SolarSystemAR.AR
         {
             if (location == null || !location.HasLocationFix)
             {
-                if (location != null && location.HasRequestedLocation && !hasGpsStart)
+                // Cảnh báo cũ không còn đáng tin khi GPS đã dừng/mất fix. Giữ baseline để
+                // tiếp tục so sánh nếu GPS trở lại trong cùng lần đặt, nhưng xóa cảnh báo HUD.
+                SetDrift(false, string.Empty);
+                if (location != null && location.HasRequestedLocation)
                 {
-                    gpsStatusLine = "GPS: đang chờ bản ghi vị trí đầu tiên sau khi đặt Mặt Trời.";
+                    gpsStatusLine = hasGpsStart
+                        ? $"GPS: tạm mất dữ liệu ({location.StatusMessage})"
+                        : "GPS: đang chờ bản ghi vị trí đầu tiên sau khi đặt Mặt Trời.";
                 }
 
                 return;

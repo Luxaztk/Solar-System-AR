@@ -4,14 +4,13 @@
 
 ## Trạng thái hiện tại
 
-- Đã scaffold Unity project bằng template **3D URP**.
-- Đã cấu hình Unity **6000.6.0f1** và Android Build Support.
-- Đã khai báo AR Foundation và Google ARCore XR Plugin **6.7.1**.
-- Đã cấu hình Android package `com.solarsystemar.app`, IL2CPP và ARM64.
-- Đã bật ARCore loader và hoàn tất scene AR Placement: nhận diện mặt phẳng,
-  raycast, đặt Mặt Trời bằng anchor và reset.
-- Prototype **v0.1** (`versionCode 3`) build thành công và đã cài trên thiết bị
-  Android thật. Xem kết quả kiểm tra tại [`docs/week-2-ar-placement-test.md`](docs/week-2-ar-placement-test.md).
+- Beta hiện tại: **v0.9.1**; pipeline RC: **v1.0.0-rc.1**.
+- Unity **6000.6.0f1**, AR Foundation/ARCore **6.7.1**, URP, IL2CPP/ARM64/OpenGLES3.
+- Package Android: `com.solarsystemar.app`, min SDK 29.
+- Scene phát hành `Assets/Scenes/ARPlacement.unity`: plane ngang, raycast, anchor/reset,
+  hai chế độ tỉ lệ, điều hướng, khám phá, quiz và chẩn đoán GPS.
+- EditMode test kiểm tra phép tính, dữ liệu và wiring scene. Tracking/GPS/UI trên thiết bị
+  vẫn phải chạy theo `docs/qa/test-cases-T01-T10.md`.
 
 ## Yêu cầu
 
@@ -52,12 +51,29 @@ Packages/
 ProjectSettings/
 ```
 
+Kiến trúc module và release gate: [`docs/technical-architecture.md`](docs/technical-architecture.md).
+
+## Chạy test và build
+
+Trong Unity:
+
+- **Window → General → Test Runner → EditMode → Run All**.
+- **Solar System AR → Build Android Beta v0.9.1**.
+- **Solar System AR → Build Android Release Candidate v1.0.0-rc.1**.
+- Chỉ dùng **Build Android Final v1.0.0** sau khi release gate đạt.
+
+Batch mode và câu lệnh đầy đủ nằm trong [`docs/technical-architecture.md`](docs/technical-architecture.md).
+Kịch bản trình diễn và phương án APK dự phòng nằm trong
+[`docs/demo-technical-script.md`](docs/demo-technical-script.md).
+
 ## Lộ trình MVP
 
 1. Thiết lập Unity, Android, repository và camera AR.
 2. Nhận diện mặt phẳng, AR Raycast, đặt Mặt Trời, anchor và reset.
 3. Khởi tạo hệ hành tinh, chọn hành tinh và hiển thị panel thông tin.
 4. Ổn định anchor/trạng thái, sửa lỗi, tối ưu và thử chỉ dẫn hướng.
+
+Roadmap chi tiết và phân công: [`docs/checklist.md`](docs/checklist.md).
 
 ## Nội dung nhánh Hoang (tuần 1–4)
 

@@ -89,9 +89,9 @@ Cập nhật gần nhất: **16/12/2026**
 | [x] | Tinh chỉnh UX và mô hình cho beta | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | MVP | UI v0.9 trong `SolarUiKit` (SafeAreaFitter, DẪN ĐƯỜNG, hướng dẫn an toàn); prefab giữ thang v0.4 đã chốt. |
 | [x] | Quiz và bộ đếm khám phá nếu đủ thời gian | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `QuizController` + 8 câu (`Assets/Data/quiz.vi.json`) + bộ đếm khám phá (tăng cả khi đi tới hành tinh). |
 | [x] | Chốt nội dung final và minh chứng UI | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | MVP | `docs/hoang/credits-and-final-content.md` + `planet-data.md` + ảnh beta trong `docs/hoang/screenshots/`. |
-| [ ] | Ổn định bản beta và xử lý lỗi nghiêm trọng | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | `Builds/Android/Solar-System-AR-v0.9.apk` (v0.9.0, code 8) build thành công 16/12; 26/26 EditMode test đạt; sửa B01–B06. **Còn:** cài và test trên máy. |
+| [ ] | Ổn định bản beta và xử lý lỗi nghiêm trọng | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | Đã sửa GPS fix/cảnh báo drift stale, chọn camera FPS và build pipeline; 40/40 test + APK RC build đạt. **Còn:** cài và test RC trên máy thật. |
 | [x] | Điều hướng hành tinh có điều kiện | Chử Văn Lộc | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `ArrowIndicator.cs` tự chọn thiên thể chưa khám phá kế tiếp theo AU + chạm thanh điều hướng (`ĐỔI ↻`) để đổi mục tiêu thủ công. |
-| [ ] | Đóng băng tính năng ngày 18/12 | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | Release notes: `docs/release-notes-v0.9.md`. **Còn:** gắn tag `v0.9-beta` ngày 18/12 (lệnh trong release notes). |
+| [x] | Đóng băng tính năng ngày 18/12 | Chử Văn Lộc | Hoàn thành local | 18/12/2026 | MVP | Tag annotated `v0.9-beta` tại commit merge PR #5 (`381d73b`); release notes + checklist RC đã có. Tag chưa push; push là bước riêng. |
 
 ## Tuần 7
 
@@ -103,9 +103,9 @@ Cập nhật gần nhất: **16/12/2026**
 | [ ] | Soạn phần báo cáo nội dung và thiết kế | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Báo cáo draft + minh họa |
 | [ ] | Thiết kế slide và lời thuyết trình | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Slide 10–15 trang + phân vai |
 | [ ] | Hoàn thiện kịch bản và hình ảnh demo | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Storyboard + user guide |
-| [ ] | Tạo bản Release Candidate | Chử Văn Lộc | Chưa cập nhật | 25/12/2026 | MVP | APK RC + Git tag |
-| [ ] | Viết tài liệu kỹ thuật và README | Chử Văn Lộc | Chưa cập nhật | 25/12/2026 | MVP | README + sơ đồ module |
-| [ ] | Chuẩn bị phần demo lập trình và backup | Chử Văn Lộc | Chưa cập nhật | 25/12/2026 | MVP | Kịch bản demo kỹ thuật + APK dự phòng |
+| [ ] | Tạo bản Release Candidate | Chử Văn Lộc | Đang làm | 25/12/2026 | MVP | APK `v1.0.0-rc.1` (code 10), ARM64, SHA-256 trong `docs/release-notes-v1.0.0-rc.1.md`; chờ commit/tag local và test thiết bị. |
+| [x] | Viết tài liệu kỹ thuật và README | Chử Văn Lộc | Hoàn thành | 25/12/2026 | MVP | `README.md` + `docs/technical-architecture.md` (sơ đồ module, build, release gate). |
+| [x] | Chuẩn bị phần demo lập trình và backup | Chử Văn Lộc | Hoàn thành | 25/12/2026 | MVP | `docs/demo-technical-script.md`: luồng demo, logcat, lỗi thường gặp và APK dự phòng. |
 
 ## Tuần 8
 
@@ -117,9 +117,9 @@ Cập nhật gần nhất: **16/12/2026**
 | [ ] | Chốt báo cáo chính thức | Trần Huy Hoàng | Chưa cập nhật | 30/12/2026 | MVP | Báo cáo final Word/PDF |
 | [ ] | Chốt slide, hướng dẫn và nguồn tài nguyên | Trần Huy Hoàng | Chưa cập nhật | 30/12/2026 | MVP | Slides final + asset credits + user guide |
 | [ ] | Tập thuyết trình và tổng duyệt kịch bản | Trần Huy Hoàng | Chưa cập nhật | 30/12/2026 | MVP | Kịch bản bảo vệ + câu hỏi dự kiến |
-| [ ] | Build final và khóa source code | Chử Văn Lộc | Chưa cập nhật | 30/12/2026 | MVP | APK final + tag v1.0 |
-| [ ] | Đóng gói source, README và bộ nộp | Chử Văn Lộc | Chưa cập nhật | 30/12/2026 | MVP | Thư mục bàn giao kỹ thuật |
-| [ ] | Hỗ trợ nộp và chuẩn bị phương án demo | Chử Văn Lộc | Chưa cập nhật | 31/12/2026 | MVP | Checklist nộp và demo dự phòng |
+| [ ] | Build final và khóa source code | Chử Văn Lộc | Chờ QA | 30/12/2026 | MVP | Pipeline final v1.0.0 (code 11) đã chuẩn bị; chỉ build/tag `v1.0` sau T01–T10 + chữ ký nhóm. |
+| [ ] | Đóng gói source, README và bộ nộp | Chử Văn Lộc | Đang làm | 30/12/2026 | MVP | README, kiến trúc, checklist RC và kịch bản demo đã có; chờ APK RC/final + manifest checksum. |
+| [x] | Hỗ trợ nộp và chuẩn bị phương án demo | Chử Văn Lộc | Hoàn thành | 31/12/2026 | MVP | `docs/demo-technical-script.md` có phương án thiết bị, GPS, tracking và APK dự phòng. |
 
 ## Kết quả đã xác minh trên thiết bị
 

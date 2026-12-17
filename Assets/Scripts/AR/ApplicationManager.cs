@@ -22,7 +22,10 @@ namespace SolarSystemAR.AR
 
         [SerializeField] private ARCameraManager m_CameraManager;
 
+        private const int MaxCameraConfigurationAttempts = 3;
+
         private bool m_CameraConfigured;
+        private int m_CameraConfigurationAttempts;
         private bool m_IsTrackingHealthy = true;
         private string m_TrackingWarning = string.Empty;
         private int m_PreviousSleepTimeout = SleepTimeout.SystemSetting;
@@ -68,18 +71,27 @@ namespace SolarSystemAR.AR
         /// </summary>
         private void HandleFirstCameraFrame(ARCameraFrameEventArgs _)
         {
-            m_CameraManager.frameReceived -= HandleFirstCameraFrame;
-            m_CameraConfigured = true;
+            m_CameraConfigurationAttempts++;
             try
             {
                 using var configurations = m_CameraManager.GetConfigurations(Allocator.Temp);
+                if (!configurations.IsCreated || configurations.Length == 0)
+                {
+                    HandleCameraConfigurationFailure("ARCore chưa trả về cấu hình camera.");
+                    return;
+                }
+
                 var best = -1;
                 var bestScore = int.MaxValue;
                 for (var i = 0; i < configurations.Length; i++)
                 {
                     var config = configurations[i];
-                    if (!config.framerate.HasValue || config.framerate.Value < 60) continue;
-                    var score = Mathf.Abs(config.width - 1280) + Mathf.Abs(config.height - 720);
+                    if (!config.framerate.HasValue || config.framerate.Value < m_TargetFrameRate) continue;
+                    var score = CameraConfigurationScore(
+                        config.width,
+                        config.height,
+                        config.framerate.Value,
+                        m_TargetFrameRate);
                     if (score < bestScore)
                     {
                         bestScore = score;
@@ -89,20 +101,50 @@ namespace SolarSystemAR.AR
 
                 if (best < 0)
                 {
-                    Debug.Log("[ApplicationManager] Thiết bị không có cấu hình camera ARCore 60 fps; giữ mặc định.");
+                    m_CameraConfigured = true;
+                    m_CameraManager.frameReceived -= HandleFirstCameraFrame;
+                    Debug.Log($"[ApplicationManager] Thiết bị không có cấu hình camera ARCore " +
+                              $">= {m_TargetFrameRate} fps; giữ mặc định.");
                     return;
                 }
 
                 var chosen = configurations[best];
                 var current = m_CameraManager.currentConfiguration;
-                if (current.HasValue && current.Value == chosen) return;
-                m_CameraManager.currentConfiguration = chosen;
+                if (!current.HasValue || current.Value != chosen)
+                {
+                    m_CameraManager.currentConfiguration = chosen;
+                }
+
+                m_CameraConfigured = true;
+                m_CameraManager.frameReceived -= HandleFirstCameraFrame;
                 Debug.Log($"[ApplicationManager] Camera ARCore: {chosen}.");
             }
             catch (Exception exception)
             {
-                Debug.LogWarning($"[ApplicationManager] Không đổi được cấu hình camera: {exception.Message}");
+                HandleCameraConfigurationFailure($"Không đổi được cấu hình camera: {exception.Message}");
             }
+        }
+
+        private void HandleCameraConfigurationFailure(string message)
+        {
+            if (m_CameraConfigurationAttempts >= MaxCameraConfigurationAttempts)
+            {
+                m_CameraConfigured = true;
+                m_CameraManager.frameReceived -= HandleFirstCameraFrame;
+                Debug.LogWarning($"[ApplicationManager] {message} Giữ cấu hình mặc định sau " +
+                                 $"{m_CameraConfigurationAttempts} lần thử.");
+            }
+        }
+
+        /// <summary>
+        /// Ưu tiên đúng FPS mục tiêu trước, rồi mới chọn độ phân giải gần 1280×720.
+        /// Tránh chọn 90/120 fps chỉ vì độ phân giải gần hơn khi app đang chạy 60 fps.
+        /// </summary>
+        public static int CameraConfigurationScore(int width, int height, int frameRate, int targetFrameRate)
+        {
+            const int frameRateWeight = 100000;
+            return Mathf.Abs(frameRate - targetFrameRate) * frameRateWeight +
+                   Mathf.Abs(width - 1280) + Mathf.Abs(height - 720);
         }
 
         private void OnDestroy()

@@ -293,6 +293,33 @@ namespace SolarSystemAR.Editor.Tests
         }
     }
 
+    public sealed class RuntimeStateRegressionTests
+    {
+        [Test]
+        public void LocationFix_IsValidOnlyWhileServiceIsRunning()
+        {
+            Assert.IsTrue(LocationServiceController.HasUsableFix(
+                LocationServiceStatus.Running, true, 123d));
+            Assert.IsFalse(LocationServiceController.HasUsableFix(
+                LocationServiceStatus.Stopped, true, 123d));
+            Assert.IsFalse(LocationServiceController.HasUsableFix(
+                LocationServiceStatus.Initializing, true, 123d));
+            Assert.IsFalse(LocationServiceController.HasUsableFix(
+                LocationServiceStatus.Running, false, 123d));
+            Assert.IsFalse(LocationServiceController.HasUsableFix(
+                LocationServiceStatus.Running, true, 0d));
+        }
+
+        [Test]
+        public void CameraConfiguration_PrefersTargetFpsBeforeResolution()
+        {
+            var exact60At1080p = ApplicationManager.CameraConfigurationScore(1920, 1080, 60, 60);
+            var high120At720p = ApplicationManager.CameraConfigurationScore(1280, 720, 120, 60);
+            Assert.Less(exact60At1080p, high120At720p,
+                "Camera 60 fps phải được ưu tiên hơn 120 fps khi target của app là 60 fps.");
+        }
+    }
+
     public sealed class DistanceTrackerTests
     {
         private static List<Vector3> PlanetPositions(float metresPerAu = 1f)
