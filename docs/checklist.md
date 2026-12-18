@@ -91,7 +91,7 @@ Cập nhật gần nhất: **16/12/2026**
 | [x] | Chốt nội dung final và minh chứng UI | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | MVP | `docs/hoang/credits-and-final-content.md` + `planet-data.md` + ảnh beta trong `docs/hoang/screenshots/`. |
 | [ ] | Ổn định bản beta và xử lý lỗi nghiêm trọng | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | Đã sửa GPS fix/cảnh báo drift stale, chọn camera FPS và build pipeline; 40/40 test + APK RC build đạt. **Còn:** cài và test RC trên máy thật. |
 | [x] | Điều hướng hành tinh có điều kiện | Chử Văn Lộc | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `ArrowIndicator.cs` tự chọn thiên thể chưa khám phá kế tiếp theo AU + chạm thanh điều hướng (`ĐỔI ↻`) để đổi mục tiêu thủ công. |
-| [x] | Đóng băng tính năng ngày 18/12 | Chử Văn Lộc | Hoàn thành local | 18/12/2026 | MVP | Tag annotated `v0.9-beta` tại commit merge PR #5 (`381d73b`); release notes + checklist RC đã có. Tag chưa push; push là bước riêng. |
+| [x] | Đóng băng tính năng ngày 18/12 | Chử Văn Lộc | Hoàn thành | 18/12/2026 | MVP | Tag annotated `v0.9-beta` tại commit merge PR #5 (`381d73b`); release notes + checklist RC đã có; commit/tag đã đồng bộ `origin`. |
 
 ## Tuần 7
 
@@ -103,7 +103,7 @@ Cập nhật gần nhất: **16/12/2026**
 | [ ] | Soạn phần báo cáo nội dung và thiết kế | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Báo cáo draft + minh họa |
 | [ ] | Thiết kế slide và lời thuyết trình | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Slide 10–15 trang + phân vai |
 | [ ] | Hoàn thiện kịch bản và hình ảnh demo | Trần Huy Hoàng | Chưa cập nhật | 25/12/2026 | MVP | Storyboard + user guide |
-| [x] | Tạo bản Release Candidate | Chử Văn Lộc | Hoàn thành local | 25/12/2026 | MVP | APK `v1.0.0-rc.1` (code 10), ARM64, 40/40 test, tag annotated `v1.0.0-rc.1`; SHA-256 trong release notes. Chưa push; test thiết bị theo mục W6 của Đức/Lộc vẫn mở. |
+| [x] | Tạo bản Release Candidate | Chử Văn Lộc | Hoàn thành | 25/12/2026 | MVP | APK `v1.0.0-rc.1` (code 10), ARM64, 40/40 test, tag annotated `v1.0.0-rc.1`; SHA-256 trong release notes; source/tag đã đồng bộ `origin`. Test thiết bị vẫn mở. |
 | [x] | Viết tài liệu kỹ thuật và README | Chử Văn Lộc | Hoàn thành | 25/12/2026 | MVP | `README.md` + `docs/technical-architecture.md` (sơ đồ module, build, release gate). |
 | [x] | Chuẩn bị phần demo lập trình và backup | Chử Văn Lộc | Hoàn thành | 25/12/2026 | MVP | `docs/demo-technical-script.md`: luồng demo, logcat, lỗi thường gặp và APK dự phòng. |
 
@@ -117,8 +117,8 @@ Cập nhật gần nhất: **16/12/2026**
 | [ ] | Chốt báo cáo chính thức | Trần Huy Hoàng | Chưa cập nhật | 30/12/2026 | MVP | Báo cáo final Word/PDF |
 | [ ] | Chốt slide, hướng dẫn và nguồn tài nguyên | Trần Huy Hoàng | Chưa cập nhật | 30/12/2026 | MVP | Slides final + asset credits + user guide |
 | [ ] | Tập thuyết trình và tổng duyệt kịch bản | Trần Huy Hoàng | Chưa cập nhật | 30/12/2026 | MVP | Kịch bản bảo vệ + câu hỏi dự kiến |
-| [ ] | Build final và khóa source code | Chử Văn Lộc | Chờ QA | 30/12/2026 | MVP | Pipeline final v1.0.0 (code 11) đã chuẩn bị; chỉ build/tag `v1.0` sau T01–T10 + chữ ký nhóm. |
-| [ ] | Đóng gói source, README và bộ nộp | Chử Văn Lộc | Đang làm | 30/12/2026 | MVP | README, kiến trúc, checklist RC và kịch bản demo đã có; chờ APK RC/final + manifest checksum. |
+| [ ] | Build final và khóa source code | Chử Văn Lộc | Chờ QA + keystore | 30/12/2026 | MVP | Pipeline final v1.0.0 (code 11) có release gate; chỉ build/tag `v1.0` sau T01–T10, chữ ký nhóm và custom keystore. |
+| [ ] | Đóng gói source, README và bộ nộp | Chử Văn Lộc | Hoàn thành RC, chờ final | 30/12/2026 | MVP | Gói RC gồm APK, source ZIP, build log và SHA-256 đã tạo bằng `scripts/package-release.ps1`; gói final chờ release gate. |
 | [x] | Hỗ trợ nộp và chuẩn bị phương án demo | Chử Văn Lộc | Hoàn thành | 31/12/2026 | MVP | `docs/demo-technical-script.md` có phương án thiết bị, GPS, tracking và APK dự phòng. |
 
 ## Kết quả đã xác minh trên thiết bị
