@@ -13,12 +13,12 @@ Chuẩn bị theo `docs/qa/device-checklist-test-plan.md` (mục 2–3).
 | Thời tiết / ánh sáng | |
 | Mặt đất | |
 | Máy (model, Android, ARCore) | |
-| APK | v0.9.0 (code 8) |
+| APK | v1.0.0-rc.1 (code 10) |
 | Người cầm máy / người đo | |
 
 ## 2. Vị trí hành tinh so với thước (T04)
 
-Đặt Mặt Trời ở mốc 0, chọn hướng dọc tuyến. Đứng ngay trên từng hành tinh (khi bảng thông tin tự mở), đo từ mốc 0 tới chân người cầm máy.
+Trên menu chọn **CHẾ ĐỘ: NGOÀI TRỜI (~30 m)** trước khi đặt. Đặt Mặt Trời ở mốc 0, chọn hướng dọc tuyến. Đứng ngay trên từng hành tinh (khi bảng thông tin tự mở), đo từ mốc 0 tới chân người cầm máy.
 
 | Thiên thể | Lý thuyết (1 m/AU) | Thước đo | Đọc trên app "Cách Mặt Trời (ARCore)" | Sai lệch (m / %) | Tự mở bảng? |
 |---|---|---|---|---|---|
@@ -35,7 +35,7 @@ Tiêu chí đạt: sai lệch ≤ 5% (≥ 1 m) hoặc ≤ 0,1 m (< 1 m).
 
 ## 3. Đi bộ 5 / 10 / 20 / 30 m (T07) và độ trôi ARCore
 
-Đi thẳng từ mốc 0, dừng ở từng mốc thước. Mở bảng GPS (nút ở góc HUD) để đọc các dòng do `DistanceTracker` hiển thị.
+Giữ chế độ **Ngoài trời**. Đi thẳng từ mốc 0, dừng ở từng mốc thước. Mở bảng GPS (nút ở góc HUD) để đọc các dòng do `DistanceTracker` hiển thị.
 
 | Mốc thước | ARCore (m) | GPS (m) | Sai số GPS (±m) | Cảnh báo trôi? | Hành tinh còn đúng mốc thước? | Ghi chú |
 |---|---|---|---|---|---|---|

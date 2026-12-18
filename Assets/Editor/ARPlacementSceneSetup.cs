@@ -329,7 +329,46 @@ namespace SolarSystemAR.Editor
         [MenuItem("Solar System AR/Build Android Final v1.0.0")]
         public static void BuildAndroidFinal()
         {
+            ValidateFinalReleaseGate();
             BuildAndroid(FinalVersionName, FinalVersionCode, FinalBuildPath);
+        }
+
+        private static void ValidateFinalReleaseGate()
+        {
+            if (!PlayerSettings.Android.useCustomKeystore ||
+                string.IsNullOrWhiteSpace(PlayerSettings.Android.keystoreName) ||
+                string.IsNullOrWhiteSpace(PlayerSettings.Android.keyaliasName))
+            {
+                throw new BuildFailedException(
+                    "Final v1.0 requires a custom Android keystore and key alias. " +
+                    "Configure them in Player Settings; never commit passwords.");
+            }
+
+            const string approvalVariable = "SOLAR_SYSTEM_AR_FINAL_APPROVED";
+            if (Application.isBatchMode)
+            {
+                if (!string.Equals(
+                        System.Environment.GetEnvironmentVariable(approvalVariable),
+                        "1",
+                        System.StringComparison.Ordinal))
+                {
+                    throw new BuildFailedException(
+                        $"Final release gate is closed. Set {approvalVariable}=1 only after " +
+                        "T01-T10 pass and the three-person sign-off is complete.");
+                }
+
+                return;
+            }
+
+            if (!EditorUtility.DisplayDialog(
+                    "Final release gate",
+                    "Chỉ tiếp tục khi T01–T10 đã đạt, không còn lỗi S1/S2 mở, " +
+                    "ba thành viên đã ký và release keystore đã được sao lưu.\n\nTiếp tục build v1.0.0?",
+                    "Đã đủ điều kiện",
+                    "Hủy"))
+            {
+                throw new BuildFailedException("Final build cancelled because release gate was not approved.");
+            }
         }
 
         private static void BuildAndroid(string versionName, int versionCode, string buildPath)
@@ -360,6 +399,12 @@ namespace SolarSystemAR.Editor
             var enabledScenes = System.Array.FindAll(
                 EditorBuildSettings.scenes,
                 scene => scene.enabled);
+            if (enabledScenes.Length == 0 || enabledScenes[0].path != PlacementScenePath)
+            {
+                throw new BuildFailedException(
+                    $"Release scene must be the first enabled build scene: {PlacementScenePath}");
+            }
+
             var scenePaths = System.Array.ConvertAll(enabledScenes, scene => scene.path);
             var buildOptions = new BuildPlayerOptions
             {

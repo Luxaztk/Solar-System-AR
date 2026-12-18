@@ -45,3 +45,17 @@ Các mục dưới đây để trống cho đến khi có thiết bị; không s
 - `v1.0.0-rc.1`: chỉ tạo sau khi APK RC build và kiểm tra metadata đạt.
 - `v1.0`: chỉ tạo sau khi kiểm tra thiết bị và chữ ký nhóm hoàn tất.
 - Push commit/tag là bước riêng; kiểm tra remote và dùng lệnh rõ ràng, không push ngầm.
+
+## Đóng gói artifact
+
+Sau khi build và tạo tag, chạy từ thư mục repository:
+
+```powershell
+.\scripts\package-release.ps1 `
+  -VersionTag v1.0.0-rc.1 `
+  -ApkPath .\Builds\Android\Solar-System-AR-v1.0.0-rc.1.apk `
+  -BuildLogPath .\Logs\build-v1.0.0-rc.1-final.log
+```
+
+Script tạo source ZIP từ đúng tag, sao chép APK/log và sinh `SHA256SUMS.txt` trong
+`Builds/Delivery/<tag>`. Thư mục này bị Git ignore; phải upload riêng lên kho bàn giao.

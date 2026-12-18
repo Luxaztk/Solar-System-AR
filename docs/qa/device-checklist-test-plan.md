@@ -1,6 +1,6 @@
 # Checklist thiết bị, địa điểm và kế hoạch kiểm thử (W1-D3)
 
-Phụ trách: Lê Anh Đức · Soạn: 16/12/2026 · Áp dụng cho APK `v0.9.0` (code 8) trở đi.
+Phụ trách: Lê Anh Đức · Cập nhật kỹ thuật: 18/12/2026 · Áp dụng cho APK `v1.0.0-rc.1` (code 10).
 
 > Trạng thái: **mẫu đã soạn, chưa đo**. Các ô "Kết quả" chỉ được điền khi đã kiểm tra thật trên máy / tại địa điểm.
 > Không ghi Pass khi chưa đo (quy ước nhóm).
@@ -52,7 +52,7 @@ Tuyến cần **thẳng, bằng phẳng, ≥ 32 m** (Sao Hải Vương ở 30,07
 
 | Đợt | Nội dung | Tài liệu ghi kết quả | Khi nào |
 |---|---|---|---|
-| 1. Trong nhà | T01–T06, T08, T09 (không cần đi xa) | `docs/qa/test-cases-T01-T10.md` | Ngay khi có APK v0.9 |
+| 1. Trong nhà | T01–T03, T05–T06, T08–T09; T04 chỉ đo mode Trong phòng nếu cần | `docs/qa/test-cases-T01-T10.md` | Ngay khi có APK RC |
 | 2. Ngoài trời | T04 đo bằng thước, T07 (5/10/20/30 m), drift GPS/ARCore, tự khám phá khi đi tới hành tinh | `docs/qa/outdoor-test-report.md` | Ngày nắng, buổi sáng |
 | 3. Liên tục | T10: dùng ≥ 15 phút, đặt lại ≥ 5 lần | `docs/qa/test-cases-T01-T10.md` | Sau đợt 2 |
 | 4. Hồi quy beta | Lặp lại 1–3 trên 2 máy (nếu có) | Bảng "Hồi quy" trong `test-cases-T01-T10.md` | Trước 18/12 |

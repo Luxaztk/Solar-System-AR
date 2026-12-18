@@ -66,6 +66,17 @@ Batch mode và câu lệnh đầy đủ nằm trong [`docs/technical-architectur
 Kịch bản trình diễn và phương án APK dự phòng nằm trong
 [`docs/demo-technical-script.md`](docs/demo-technical-script.md).
 
+Đóng gói APK, source theo tag, build log và SHA-256:
+
+```powershell
+.\scripts\package-release.ps1 -VersionTag v1.0.0-rc.1 `
+  -ApkPath .\Builds\Android\Solar-System-AR-v1.0.0-rc.1.apk `
+  -BuildLogPath .\Logs\build-v1.0.0-rc.1-final.log
+```
+
+Build final yêu cầu custom keystore. Batch mode còn yêu cầu biến
+`SOLAR_SYSTEM_AR_FINAL_APPROVED=1`, chỉ đặt sau khi T01–T10 và chữ ký nhóm hoàn tất.
+
 ## Lộ trình MVP
 
 1. Thiết lập Unity, Android, repository và camera AR.

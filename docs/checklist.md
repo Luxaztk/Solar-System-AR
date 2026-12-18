@@ -61,7 +61,7 @@ Cập nhật gần nhất: **16/12/2026**
 | [x] | Tinh chỉnh giao diện và mô hình | Trần Huy Hoàng | Chờ nghiệm thu | 04/12/2026 | MVP | ĐỔI: 9 prefab đúng tỉ lệ (Root→Tilt→Body), texture Solar System Scope 2K (CC BY 4.0), trục nghiêng thật, vành Sao Thổ riêng. Sinh lại bằng `HoangContentSetup`. |
 | [ ] | Thử nghiệm người dùng, cập nhật Figma | Trần Huy Hoàng | Đang làm | 04/12/2026 | MVP | Mẫu `docs/hoang/usability-review.md` + ảnh UI v0.9. **Còn:** 3–5 người dùng thử thật; Figma (nhóm dùng wireframe ASCII + ảnh chụp thay thế). |
 | [x] | Chuẩn bị quiz và tiến độ khám phá | Trần Huy Hoàng | Chờ nghiệm thu | 04/12/2026 | Bổ sung | Quiz dataset + Discovery UI |
-| [x] | Ổn định anchor và trạng thái AR | Chử Văn Lộc | Chờ nghiệm thu | 04/12/2026 | MVP | `SolarSystemManager.cs` tạo `ARAnchor` riêng cho hành tinh `>= 5 AU` (Sao Mộc → Sao Hải Vương) + `ApplicationManager.cs` & `ARStatusView.cs` cảnh báo khi tracking kém và giữ màn hình sáng. |
+| [x] | Ổn định anchor và trạng thái AR | Chử Văn Lộc | Chờ nghiệm thu | 04/12/2026 | MVP | `SolarSystemManager.cs` tạo anchor riêng khi khoảng cách mô hình ≥ 4 m (mode Ngoài trời: Sao Mộc → Sao Hải Vương; mode Trong phòng: dùng chung anchor Mặt Trời) + cảnh báo tracking. |
 | [x] | Sửa lỗi, tối ưu và tích hợp v0.3 | Chử Văn Lộc | Chờ nghiệm thu | 04/12/2026 | MVP | `Builds/Android/Solar-System-AR-v0.3.apk` (v0.3.0, code 5) build ngày 13/12. Chờ cài/test trên thiết bị thật. |
 | [x] | Thử mũi tên điều hướng | Chử Văn Lộc | Chờ nghiệm thu | 04/12/2026 | Bổ sung | `Assets/Scripts/UI/ArrowIndicator.cs` + thanh điều hướng Canvas trong `SolarUiKit` (`ui_arrow.png`). |
 
@@ -76,7 +76,7 @@ Cập nhật gần nhất: **16/12/2026**
 | [x] | Rà soát mô hình và nội dung giáo dục | Trần Huy Hoàng | Chờ nghiệm thu | 11/12/2026 | MVP | Texture thật + trục nghiêng + fact sheet có nguồn (NASA NSSDC) trong `docs/hoang/planet-data.md`. |
 | [ ] | Kiểm tra UI trên máy và sửa vấn đề usability | Trần Huy Hoàng | Đang làm | 11/12/2026 | MVP | Đã sửa: vùng an toàn, nút DẪN ĐƯỜNG, dòng an toàn, tiêu đề co chữ; ảnh 9:16 / 20:9 / tablet: `docs/hoang/ui-checklist-v0.9.md`. **Còn:** kiểm tra trên máy thật. |
 | [x] | Sửa lỗi AR chặn MVP | Chử Văn Lộc | Chờ nghiệm thu | 11/12/2026 | MVP | `ARPlacementManager.cs` (sửa race condition khi reset lúc đang tạo anchor, kiểm tra `ARSessionState.SessionTracking`) + `ApplicationManager.cs` ổn định. |
-| [x] | Hoàn tất tích hợp MVP01–06 | Chử Văn Lộc | Chờ nghiệm thu | 11/12/2026 | MVP | Scene `ARPlacement.unity` tích hợp AR 1 m/AU, anchor riêng `>= 5 AU`, tự quay chuẩn Tây → Đông + nút `QUAY 1×` + vuốt xoay tay, `ArrowIndicator`, `SolarUiKit`, GPS. (Chờ Đức bổ sung `DistanceTracker.cs`.) |
+| [x] | Hoàn tất tích hợp MVP01–06 | Chử Văn Lộc | Chờ nghiệm thu | 11/12/2026 | MVP | Scene `ARPlacement.unity` tích hợp hai scale, anchor theo ngưỡng mét, tự quay + vuốt xoay, `ArrowIndicator`, `SolarUiKit`, `DistanceTracker` và GPS chẩn đoán. |
 | [x] | Build và bàn giao APK MVP v0.4 | Chử Văn Lộc | Chờ nghiệm thu | 11/12/2026 | MVP | `Builds/Android/Solar-System-AR-v0.4.apk` (v0.4.0, code 7) build ngày 13/12 + commit & push lên `main`. |
 
 ## Tuần 6
@@ -130,3 +130,4 @@ Cập nhật gần nhất: **16/12/2026**
 - [x] Bản `Builds/Android/Solar-System-AR-v0.3.apk` (v0.3.0, code 5) đã cài và kiểm tra trên thiết bị Android (`3c6e9baa`).
 - [ ] Bản `Builds/Android/Solar-System-AR-v0.4.apk` (v0.4.0, code 7) đã build thành công ngày 13/12 (gồm anchor riêng `>= 5 AU`, cảnh báo tracking, `ArrowIndicator`, tự quay chuẩn Tây → Đông + nút `QUAY 1×` + vuốt xoay tay, UI Canvas `SolarUiKit`, GPS); chờ chạy nghiệm thu MVP01–06.
 - [ ] Bản `Builds/Android/Solar-System-AR-v0.9.apk` (v0.9.0, code 8) build thành công 16/12 (có `DistanceTracker`, nút DẪN ĐƯỜNG, SafeAreaFitter, quiz 8 câu); 26/26 EditMode test đạt. **Chưa cài trên thiết bị.**
+- [ ] Bản RC `v1.0.0-rc.1` (code 10) build thành công 18/12; 40/40 EditMode test, package/ARM64/checksum đạt. **Chưa có thiết bị để cài T01–T10; final còn thiếu release keystore.**

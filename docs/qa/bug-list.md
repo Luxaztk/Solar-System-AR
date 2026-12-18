@@ -1,4 +1,4 @@
-# Bug list (W3-D3, cập nhật tới v0.9)
+# Bug list (W3-D3, cập nhật tới v1.0.0-rc.1)
 
 Cập nhật: 16/12/2026 · Nguồn: rà soát mã + chạy Unity Editor (batchmode) + EditMode test. **Chưa có lỗi nào được ghi từ thiết bị thật trong file này**; khi test trên máy, thêm dòng mới theo mẫu ở cuối.
 

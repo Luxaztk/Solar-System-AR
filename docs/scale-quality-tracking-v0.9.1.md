@@ -51,7 +51,7 @@ Sau khi rà lại code, có một điểm cần đính chính so với nhận đ
 
 | Kiểm tra | Cách làm | Kết quả |
 |---|---|---|
-| Camera 60 fps | `adb logcat -s Unity` → tìm dòng `[ApplicationManager] Camera ARCore:` (60 fps) hoặc "không có cấu hình 60 fps" | Chưa test |
+| Camera target 60 fps | `adb logcat -s Unity` → tìm dòng `[ApplicationManager] Camera ARCore:` và xác nhận cấu hình gần target 60 fps; nếu không có thì app giữ mặc định | Chưa test |
 | Hết giật khi đi | So v0.9 và v0.9.1, cùng đường đi | Chưa test |
 | Che khuất | Đặt hệ sau một cái ghế: hành tinh phía sau ghế phải bị che | Chưa test |
 | Thời gian hồi phục | Che camera 3 s rồi bỏ ra, bấm giờ tới khi hết cảnh báo | Chưa test |

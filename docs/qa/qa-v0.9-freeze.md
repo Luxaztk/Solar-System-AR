@@ -1,29 +1,31 @@
-# Biên bản QA đóng băng beta v0.9 (W6-D3)
+# Biên bản QA đóng băng beta / RC (W6-D3)
 
-Phụ trách: Lê Anh Đức · Soạn: 16/12/2026 · Hạn đóng băng: 18/12/2026.
+Phụ trách: Lê Anh Đức · Cập nhật kỹ thuật: 18/12/2026 · Hạn đóng băng: chờ test thiết bị và chữ ký.
 
-## 1. Phạm vi bản v0.9
+## 1. Phạm vi hiện tại
 
-- APK: `Builds/Android/Solar-System-AR-v0.9.apk`, version `0.9.0`, code `8`, package `com.solarsystemar.app`.
-- Thay đổi so với v0.4: xem `docs/release-notes-v0.9.md`.
+- Beta đã gắn tag local `v0.9-beta`; RC hiện tại là `v1.0.0-rc.1`, code `10`, package `com.solarsystemar.app`.
+- APK RC: `Builds/Android/Solar-System-AR-v1.0.0-rc.1.apk`.
+- Thay đổi RC: xem `docs/release-notes-v1.0.0-rc.1.md`.
 - Tính năng giữ / bỏ: xem `docs/qa/optional-features-evaluation.md`.
 
 ## 2. Điều kiện đóng băng
 
 | Điều kiện | Trạng thái |
 |---|---|
-| Biên dịch không lỗi, sinh lại scene bằng `SolarBuildAll` | Đạt (16/12) |
-| EditMode test đều đạt | Đạt 26/26 (16/12) |
-| Build APK thành công | Đạt (16/12) |
+| Biên dịch không lỗi, scene release là scene build đầu tiên | Đạt (18/12) |
+| EditMode test đều đạt | Đạt 40/40 (18/12) |
+| Build APK RC thành công | Đạt (18/12), metadata/package/ARM64 đã kiểm tra |
 | Không còn lỗi S1 mở | Đạt theo rà soát (bug list không có S1) – **cần xác nhận lại sau test máy** |
 | T01–T10 chạy ít nhất 1 lượt trên máy thật | **Chưa** |
 | Đo ngoài trời (T04, T07) | **Chưa** |
+| Release keystore cho final | **Chưa** – RC hiện ký bằng Android Debug certificate |
 | Sau 18/12 chỉ sửa lỗi, không thêm tính năng | Cam kết của nhóm |
 
 ## 3. Giới hạn kỹ thuật đã biết (ghi vào báo cáo)
 
 1. **Kích thước không cùng tỉ lệ với khoảng cách; chế độ "Trong phòng" (v0.9.1) còn nén cả khoảng cách theo √AU** – chỉ chế độ "Ngoài trời" đúng tỉ lệ khoảng cách. Khoảng cách đúng 1 m/AU; kích thước dùng thang khám phá (Trái Đất 8 cm, mũ 0,65, tối thiểu 5 cm) và Mặt Trời thu còn 0,6 m. Ở 1 m/AU, Trái Đất thật chỉ 0,09 mm. App ghi rõ điều này trong bảng thông tin.
-2. **ARCore trôi theo quãng đi.** Đi 30 m, sai số tích luỹ có thể vài phần trăm, nhất là trên nền trơn. Hành tinh ≥ 5 AU có anchor riêng để giảm lệch, nhưng không loại bỏ hoàn toàn.
+2. **ARCore trôi theo quãng đi.** Đi 30 m, sai số tích luỹ có thể vài phần trăm, nhất là trên nền trơn. Ở mode Ngoài trời, hành tinh cách Mặt Trời ≥ 4 m có anchor riêng để giảm lệch, nhưng không loại bỏ hoàn toàn.
 3. **GPS chỉ để đối chiếu.** Sai số GPS điện thoại thường 3–10 m, lớn hơn khoảng cách giữa 4 hành tinh trong (≤ 1,5 m), nên GPS không dùng để đặt hay dịch hành tinh. App chỉ cảnh báo khi ARCore và GPS lệch nhau quá max(8 m, 2 × sai số).
 4. **Cần tuyến thẳng ≥ 32 m**, bằng phẳng, đủ sáng, mặt đất có vân. Trong nhà chỉ xem được tới Sao Mộc / Sao Thổ.
 5. **Chỉ Android có ARCore**, đồ hoạ OpenGLES3; chưa build iOS.
@@ -35,9 +37,9 @@ Phụ trách: Lê Anh Đức · Soạn: 16/12/2026 · Hạn đóng băng: 18/12/
 
 | Bước | Lệnh / log | Kết quả |
 |---|---|---|
-| Sinh lại scene + prefab | `SolarBuildAll.Run` | Đạt (16/12, không lỗi biên dịch) |
-| EditMode test | `-runTests -testPlatform EditMode` | Đạt 26/26 (16/12) |
-| Build APK v0.9 | `ARPlacementSceneSetup.BuildAndroidTestApk` | Đạt (16/12, `Solar-System-AR-v0.9.apk`, 33,3 MB) – chưa cài trên máy |
+| EditMode test | `-runTests -testPlatform EditMode` | Đạt 40/40 (18/12) |
+| Build APK RC | `ARPlacementSceneSetup.BuildAndroidReleaseCandidate` | Đạt; `Solar-System-AR-v1.0.0-rc.1.apk`, 47.445.703 byte – chưa cài trên máy |
+| Kiểm tra APK | `aapt dump badging` + `apksigner verify` | Đúng package/versionCode/ARM64; chữ ký Debug, chưa phải final key |
 
 ## 5. Ký nghiệm thu
 

@@ -74,6 +74,8 @@ Editor bắt buộc: Unity `6000.6.0f1`, Android Build Support, ARM64, OpenGLES3
 
 Final dùng menu **Solar System AR → Build Android Final v1.0.0** hoặc method
 `SolarSystemAR.Editor.ARPlacementSceneSetup.BuildAndroidFinal` sau khi release gate đạt.
+Final build sẽ từ chối chạy nếu chưa cấu hình custom keystore/key alias. Với batch mode,
+đặt `SOLAR_SYSTEM_AR_FINAL_APPROVED=1` chỉ sau khi T01–T10 đạt và ba thành viên ký.
 
 ## 5. Release gate
 
