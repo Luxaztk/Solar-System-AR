@@ -112,6 +112,7 @@ namespace SolarSystemAR.Editor
             occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.PreferEnvironmentOcclusion;
             occlusion.requestedHumanStencilMode = HumanSegmentationStencilMode.Disabled;
             occlusion.requestedHumanDepthMode = HumanSegmentationDepthMode.Disabled;
+            placementManager.OcclusionManager = occlusion;
             EditorUtility.SetDirty(occlusion);
             planeManager.planePrefab = CreateOrLoadPlanePrefab();
             // Mặt Trời thật (texture, đúng thang SolarSystemScale) thay cho placeholder.
@@ -121,8 +122,8 @@ namespace SolarSystemAR.Editor
             var planets = new GameObject[content.Prefabs.Length - 1];
             System.Array.Copy(content.Prefabs, 1, planets, 0, planets.Length);
             var solarSystem = GetOrAddComponent<SolarSystemManager>(xrOrigin.gameObject);
-            // Mặc định "Trong phòng"; ScaleModeSelector trên menu đổi sang "Ngoài trời" lúc chạy.
-            solarSystem.Configure(placementManager, content.RoomScale, planets, xrOrigin.Camera, anchorManager);
+            // Mặc định "Mặt bàn"; ScaleModeSelector trên menu đổi qua 3 chế độ (Mặt bàn / Trong phòng / Ngoài trời).
+            solarSystem.Configure(placementManager, content.TabletopScale, planets, xrOrigin.Camera, anchorManager);
 
             BuildSceneUi(xrOrigin, placementManager, applicationManager, solarSystem, content);
 
@@ -155,9 +156,10 @@ namespace SolarSystemAR.Editor
 
             SolarUiKit.EnsureEventSystem();
             var canvas = SolarUiKit.CreateCanvas(UiRootName, null);
-            var ui = SolarUiKit.BuildAppUi(canvas.transform, content.RoomScale, content.Data.Length, arMode: true);
+            var ui = SolarUiKit.BuildAppUi(canvas.transform, content.TabletopScale, content.Data.Length, arMode: true);
             ui.MainMenu.AddComponent<ScaleModeSelector>().Configure(solarSystem, ui.InfoPanel,
-                content.RoomScale, content.Scale, ui.ScaleModeButton, ui.ScaleModeLabel, ui.ScaleModeHint);
+                content.TabletopScale, content.RoomScale, content.Scale,
+                ui.ScaleModeButton, ui.ScaleModeLabel, ui.ScaleModeHint);
 
             var interaction = new GameObject(InteractionName);
             var selector = interaction.AddComponent<PlanetPreviewSelector>();
@@ -177,7 +179,8 @@ namespace SolarSystemAR.Editor
                 ui.NavigationRoot, ui.NavigationArrow, ui.NavigationLabel, ui.NavigationButton);
 
             ui.Hud.AddComponent<PlanetRotationController>()
-                .Configure(ui.RotationButton, ui.RotationButtonLabel, selector, ui.InfoPanel);
+                .Configure(ui.RotationButton, ui.RotationButtonLabel, selector, ui.InfoPanel,
+                    solarSystem, ui.GuidesButton, ui.GuidesButtonLabel);
 
             var gpsPanel = SolarUiKit.CreateGpsPanel(ui.Hud.transform, out var gpsBody, out var gpsRetry, out var gpsClose);
             ui.Hud.AddComponent<LocationDiagnosticsView>()
@@ -450,12 +453,22 @@ namespace SolarSystemAR.Editor
             var existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlanePrefabPath);
             if (existingPrefab != null)
             {
+                if (existingPrefab.GetComponent<ARPlaneVisualOffset>() == null)
+                {
+                    var prefabRoot = PrefabUtility.LoadPrefabContents(PlanePrefabPath);
+                    prefabRoot.AddComponent<ARPlaneVisualOffset>();
+                    PrefabUtility.SaveAsPrefabAsset(prefabRoot, PlanePrefabPath);
+                    PrefabUtility.UnloadPrefabContents(prefabRoot);
+                    existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlanePrefabPath);
+                }
+
                 return existingPrefab;
             }
 
             var planeObject = new GameObject(
                 "AR Plane Visualizer",
                 typeof(ARPlaneMeshVisualizer),
+                typeof(ARPlaneVisualOffset),
                 typeof(MeshFilter),
                 typeof(MeshRenderer),
                 typeof(LineRenderer));

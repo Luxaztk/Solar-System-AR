@@ -27,3 +27,20 @@ MonoBehaviour:
   surfaceGravity: 9
   funFact: "Kh\u1ED1i l\u01B0\u1EE3ng ri\xEAng trung b\xECnh ch\u1EC9 kho\u1EA3ng 0,69 g/cm\xB3, nh\u1ECF h\u01A1n c\u1EA3 n\u01B0\u1EDBc."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  internalLayers:
+  - name: "Kh\xED quy\u1EC3n H\u2082/He"
+    description: "T\u1EA7ng m\xE2y v\xE0ng nh\u1EA1t v\xE0 gi\xF3 si\xEAu thanh"
+    outerRadiusRatio: 0.99
+    color: {r: 0.91764706, g: 0.8392157, b: 0.627451, a: 1}
+  - name: "Hydro l\u1ECFng"
+    description: "T\u1EA7ng hydro v\xE0 heli h\xF3a l\u1ECFng"
+    outerRadiusRatio: 0.9
+    color: {r: 0.83137256, g: 0.6392157, b: 0.4509804, a: 1}
+  - name: "Hydro kim lo\u1EA1i"
+    description: "Bao quanh l\xF5i v\xE0 sinh t\u1EEB tr\u01B0\u1EDDng"
+    outerRadiusRatio: 0.6
+    color: {r: 0.5764706, g: 0.77254903, b: 0.99215686, a: 1}
+  - name: "L\xF5i \u0111\xE1 \u2013 b\u0103ng"
+    description: "L\xF5i \u0111\u1EB7c n\xF3ng \u1EDF trung t\xE2m"
+    outerRadiusRatio: 0.22
+    color: {r: 0.8980392, g: 0.90588236, b: 0.92156863, a: 1}

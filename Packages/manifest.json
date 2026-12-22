@@ -12,7 +12,12 @@
     "com.unity.visualscripting": "1.9.11",
     "com.unity.xr-content.xr-sim-environments": "file:../ContentPackages\\com.unity.xr-content.xr-sim-environments-2.1.1.tgz",
     "com.unity.xr.arcore": "6.7.1",
+<<<<<<< HEAD
     "com.unity.xr.arfoundation": "6.6.2",
     "com.unity.xr.openxr": "1.18.1"
+=======
+    "com.unity.xr.arfoundation": "6.7.1",
+    "com.unity.xr.arkit": "6.7.1"
+>>>>>>> 4fca2f247c002f2cc1277451ca492a37a901e8e1
   }
 }

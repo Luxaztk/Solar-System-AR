@@ -24,6 +24,15 @@ namespace SolarSystemAR.AR
         private const TrackableType PrimaryPlacementTypes = TrackableType.PlaneWithinPolygon;
         private const TrackableType FallbackPlacementTypes =
             TrackableType.PlaneWithinBounds | TrackableType.PlaneEstimated;
+        private const float HorizontalSurfaceMinUpDot = 0.9f;
+        private const float MotionHintDelaySeconds = 6f;
+        private const float EnvironmentHintDelaySeconds = 15f;
+        private const string InitialScanMessage =
+            "Hướng camera xuống sàn hoặc mặt bàn, rồi quét chậm sang trái–phải.";
+        private const string MotionScanMessage =
+            "Chưa thấy mặt phẳng. Giữ máy cách bề mặt 0,5–1,5 m và quét chậm theo hình vòng cung.";
+        private const string EnvironmentScanMessage =
+            "Chưa đủ điểm ảnh. Hãy tăng ánh sáng và thử bề mặt có hoa văn; tránh nền trơn, bóng hoặc tối.";
 
         [Header("Placement")]
         [SerializeField]
@@ -33,12 +42,18 @@ namespace SolarSystemAR.AR
         private float m_PlaceholderDiameter = 0.15f;
 
         [SerializeField, Min(0f)]
+        [Tooltip("Độ cao tâm hệ hành tinh phía trên mặt phẳng đã đặt (mét). Mặc định 1 m để đứng tương tác thoải mái.")]
+        private float m_SystemElevationAbovePlaneMetres = 1f;
+
+        [SerializeField, Min(0f)]
         [Tooltip("Thời gian chờ sau khi AR bắt đầu tracking trước khi cho phép raycast lên mặt phẳng ước lượng.")]
         private float m_EstimatedPlaneFallbackDelay = 1.5f;
 
         private ARRaycastManager m_RaycastManager;
         private ARAnchorManager m_AnchorManager;
         private ARPlaneManager m_PlaneManager;
+        [SerializeField] private AROcclusionManager m_OcclusionManager;
+        [SerializeField] private EnvironmentDepthMode m_DepthModeAfterPlacement = EnvironmentDepthMode.Fastest;
         private ARAnchor m_PlacementAnchor;
         private GameObject m_SunInstance;
         private Material m_RuntimeSunMaterial;
@@ -47,8 +62,8 @@ namespace SolarSystemAR.AR
         private int m_PlacementGeneration;
         private float m_ScanStartedAt;
         private float m_TrackingStartedAt = -1f;
-        private string m_StatusMessage =
-            "Di chuyển thiết bị để tìm mặt phẳng, sau đó chạm để đặt Mặt Trời.";
+        private bool m_WasSessionTracking;
+        private string m_StatusMessage = InitialScanMessage;
 
         /// <summary>Raised after the Sun is placed: (anchor, sun instance).</summary>
         public event Action<ARAnchor, GameObject> SunPlaced;
@@ -83,11 +98,38 @@ namespace SolarSystemAR.AR
             set => m_SunPrefab = value;
         }
 
+#if UNITY_EDITOR
+        public AROcclusionManager OcclusionManager
+        {
+            set => m_OcclusionManager = value;
+        }
+#endif
+
         private void Awake()
         {
             m_RaycastManager = GetComponent<ARRaycastManager>();
             m_AnchorManager = GetComponent<ARAnchorManager>();
             m_PlaneManager = GetComponent<ARPlaneManager>();
+            if (m_OcclusionManager == null)
+            {
+                m_OcclusionManager = FindAnyObjectByType<AROcclusionManager>();
+            }
+            if (m_PlaneManager != null)
+            {
+                // Ứng dụng chỉ đặt hệ Mặt Trời trên sàn/mặt bàn. Ép lại ở runtime để
+                // scene cũ hoặc prefab bị lệch cấu hình không làm ARCore dò tường vô ích.
+                m_PlaneManager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
+            }
+
+            if (m_OcclusionManager != null)
+            {
+                // Environment Depth che vật ảo nằm sau vật thật. Plane debug nằm đúng trên
+                // bề mặt thật nên sai số depth khiến lưới bị cắt/chìm. Tắt cả manager thay vì
+                // chỉ đổi requested mode vì AR Foundation đồng bộ mode sau Awake và có thể bật
+                // Fastest trở lại trước khi ARCore nhận cấu hình đầu tiên.
+                SetEnvironmentOcclusionActive(false);
+            }
+
             m_ScanStartedAt = Time.realtimeSinceStartup;
         }
 
@@ -97,7 +139,7 @@ namespace SolarSystemAR.AR
             if (m_PlaneManager != null)
             {
                 m_PlaneManager.trackablesChanged.AddListener(HandlePlanesChanged);
-                m_HasDetectedPlane = CountTrackedPlanes() > 0;
+                m_HasDetectedPlane = CountUsablePlanes() > 0;
             }
         }
 
@@ -113,12 +155,24 @@ namespace SolarSystemAR.AR
 
         private void Update()
         {
-            if (ARSession.state == ARSessionState.SessionTracking && m_TrackingStartedAt < 0f)
+            var isSessionTracking = ARSession.state == ARSessionState.SessionTracking;
+            if (isSessionTracking && !m_WasSessionTracking)
             {
-                m_TrackingStartedAt = Time.realtimeSinceStartup;
+                var trackingReadyAt = Time.realtimeSinceStartup;
+                var initializationDuration = trackingReadyAt - m_ScanStartedAt;
+                m_TrackingStartedAt = trackingReadyAt;
+                m_ScanStartedAt = m_TrackingStartedAt;
                 Debug.Log($"[ARPlacement] AR tracking ready after " +
-                          $"{m_TrackingStartedAt - m_ScanStartedAt:F2}s.");
+                          $"{initializationDuration:F2}s.");
             }
+            else if (!isSessionTracking && m_WasSessionTracking && !HasPlacement)
+            {
+                m_TrackingStartedAt = -1f;
+                m_ScanStartedAt = Time.realtimeSinceStartup;
+            }
+
+            m_WasSessionTracking = isSessionTracking;
+            UpdateScanGuidance();
 
             if (HasPlacement || m_IsCreatingAnchor || Touch.activeTouches.Count == 0)
             {
@@ -163,9 +217,9 @@ namespace SolarSystemAR.AR
 
         private bool TryGetPlacementHit(Vector2 screenPosition, out ARRaycastHit hit)
         {
-            if (m_RaycastManager.Raycast(screenPosition, RaycastHits, PrimaryPlacementTypes))
+            if (m_RaycastManager.Raycast(screenPosition, RaycastHits, PrimaryPlacementTypes) &&
+                TrySelectHorizontalHit(requireTrackedPlane: true, out hit))
             {
-                hit = RaycastHits[0];
                 return true;
             }
 
@@ -173,11 +227,43 @@ namespace SolarSystemAR.AR
                 ? 0f
                 : Time.realtimeSinceStartup - m_TrackingStartedAt;
             if (trackingDuration >= m_EstimatedPlaneFallbackDelay &&
-                m_RaycastManager.Raycast(screenPosition, RaycastHits, FallbackPlacementTypes))
+                m_RaycastManager.Raycast(screenPosition, RaycastHits, FallbackPlacementTypes) &&
+                TrySelectHorizontalHit(requireTrackedPlane: false, out hit))
             {
-                hit = RaycastHits[0];
                 Debug.Log($"[ARPlacement] Used fallback raycast ({hit.hitType}) after " +
                           $"{trackingDuration:F2}s of tracking.");
+                return true;
+            }
+
+            hit = default;
+            return false;
+        }
+
+        private bool TrySelectHorizontalHit(bool requireTrackedPlane, out ARRaycastHit hit)
+        {
+            foreach (var candidate in RaycastHits)
+            {
+                if (!IsHorizontalSurface(candidate.pose.rotation * Vector3.up))
+                {
+                    continue;
+                }
+
+                var plane = m_PlaneManager != null
+                    ? m_PlaneManager.GetPlane(candidate.trackableId)
+                    : null;
+                if (requireTrackedPlane && !IsUsablePlane(plane))
+                {
+                    continue;
+                }
+
+                // PlaneWithinBounds vẫn tham chiếu một ARPlane: nếu có trackable thì
+                // không nhận plane đã mất tracking hoặc mặt ngang hướng xuống.
+                if (plane != null && !IsUsablePlane(plane))
+                {
+                    continue;
+                }
+
+                hit = candidate;
                 return true;
             }
 
@@ -188,6 +274,7 @@ namespace SolarSystemAR.AR
         private void HandlePlanesChanged(ARTrackablesChangedEventArgs<ARPlane> eventArgs)
         {
             var planeCount = CountTrackedPlanes();
+            var usablePlaneCount = CountUsablePlanes();
             if (eventArgs.added.Count > 0)
             {
                 var elapsed = Time.realtimeSinceStartup - m_ScanStartedAt;
@@ -202,12 +289,13 @@ namespace SolarSystemAR.AR
             if (eventArgs.added.Count > 0 || eventArgs.removed.Count > 0)
             {
                 Debug.Log($"[ARPlacement] Plane count={planeCount} " +
+                          $"usableHorizontal={usablePlaneCount} " +
                           $"(added={eventArgs.added.Count}, updated={eventArgs.updated.Count}, " +
                           $"removed={eventArgs.removed.Count}).");
             }
 
             var hadDetectedPlane = m_HasDetectedPlane;
-            m_HasDetectedPlane = planeCount > 0;
+            m_HasDetectedPlane = usablePlaneCount > 0;
             if (HasPlacement || m_IsCreatingAnchor)
             {
                 return;
@@ -240,6 +328,59 @@ namespace SolarSystemAR.AR
             }
 
             return count;
+        }
+
+        private int CountUsablePlanes()
+        {
+            if (m_PlaneManager == null)
+            {
+                return 0;
+            }
+
+            var count = 0;
+            foreach (var plane in m_PlaneManager.trackables)
+            {
+                if (IsUsablePlane(plane))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private void UpdateScanGuidance()
+        {
+            if (HasPlacement || m_IsCreatingAnchor || m_HasDetectedPlane ||
+                ARSession.state != ARSessionState.SessionTracking || m_TrackingStartedAt < 0f)
+            {
+                return;
+            }
+
+            StatusMessage = GetScanGuidance(Time.realtimeSinceStartup - m_TrackingStartedAt);
+        }
+
+        private static bool IsUsablePlane(ARPlane plane) =>
+            plane != null &&
+            plane.trackingState == TrackingState.Tracking &&
+            plane.alignment == PlaneAlignment.HorizontalUp;
+
+        /// <summary>Raycast fallback chỉ được đặt trên bề mặt gần song song mặt đất.</summary>
+        public static bool IsHorizontalSurface(Vector3 surfaceUp) =>
+            surfaceUp.sqrMagnitude > 1e-6f &&
+            Vector3.Dot(surfaceUp.normalized, Vector3.up) >= HorizontalSurfaceMinUpDot;
+
+        /// <summary>Hướng dẫn tăng dần theo thời gian khi ARCore chưa sinh plane hợp lệ.</summary>
+        public static string GetScanGuidance(float trackingSeconds)
+        {
+            if (trackingSeconds >= EnvironmentHintDelaySeconds)
+            {
+                return EnvironmentScanMessage;
+            }
+
+            return trackingSeconds >= MotionHintDelaySeconds
+                ? MotionScanMessage
+                : InitialScanMessage;
         }
 
         private async void CreatePlacementAnchorAsync(Pose hitPose)
@@ -275,6 +416,7 @@ namespace SolarSystemAR.AR
             m_PlacementAnchor = result.value;
             m_SunInstance = CreateSunInstance(m_PlacementAnchor.transform);
             SetPlaneVisualization(false);
+            SetEnvironmentOcclusionActive(true);
             StatusMessage = "Đã đặt Mặt Trời. Đi dọc theo hướng các hành tinh và chạm để xem thông tin.";
             Debug.Log($"[ARPlacement] Sun placed at {hitPose.position} with anchor " +
                       $"{m_PlacementAnchor.trackableId}.");
@@ -318,7 +460,11 @@ namespace SolarSystemAR.AR
 
             var radius = GetSphereRadius(sun);
             var anchorScale = Mathf.Max(anchorTransform.lossyScale.y, 1e-5f);
-            sun.transform.localPosition = Vector3.up * (radius / anchorScale);
+            var targetElevation = ActiveScale != null
+                ? ActiveScale.ElevationAbovePlaneMetres
+                : m_SystemElevationAbovePlaneMetres;
+            var elevationAbovePlane = Mathf.Max(targetElevation, radius);
+            sun.transform.localPosition = Vector3.up * (elevationAbovePlane / anchorScale);
             return sun;
         }
 
@@ -421,8 +567,9 @@ namespace SolarSystemAR.AR
                 m_RuntimeSunMaterial = null;
             }
 
+            SetEnvironmentOcclusionActive(false);
             SetPlaneVisualization(true);
-            m_HasDetectedPlane = CountTrackedPlanes() > 0;
+            m_HasDetectedPlane = CountUsablePlanes() > 0;
             if (!m_HasDetectedPlane)
             {
                 m_ScanStartedAt = Time.realtimeSinceStartup;
@@ -449,6 +596,12 @@ namespace SolarSystemAR.AR
 
             foreach (var plane in m_PlaneManager.trackables)
             {
+                if (plane.TryGetComponent<ARPlaneVisualOffset>(out var visualOffset))
+                {
+                    visualOffset.SetVisible(visible);
+                    continue;
+                }
+
                 foreach (var planeRenderer in plane.GetComponentsInChildren<Renderer>(true))
                 {
                     planeRenderer.enabled = visible;
@@ -459,6 +612,26 @@ namespace SolarSystemAR.AR
             {
                 m_PlaneManager.enabled = false;
             }
+        }
+
+        private void SetEnvironmentOcclusionActive(bool active)
+        {
+            if (m_OcclusionManager == null || m_DepthModeAfterPlacement == EnvironmentDepthMode.Disabled)
+            {
+                return;
+            }
+
+            if (active)
+            {
+                m_OcclusionManager.enabled = true;
+                m_OcclusionManager.requestedEnvironmentDepthMode = m_DepthModeAfterPlacement;
+                Debug.Log($"[ARPlacement] Environment Depth enabled after placement ({m_DepthModeAfterPlacement}).");
+                return;
+            }
+
+            m_OcclusionManager.requestedEnvironmentDepthMode = EnvironmentDepthMode.Disabled;
+            m_OcclusionManager.enabled = false;
+            Debug.Log("[ARPlacement] Environment Depth manager disabled while scanning so the plane grid stays visible.");
         }
     }
 }

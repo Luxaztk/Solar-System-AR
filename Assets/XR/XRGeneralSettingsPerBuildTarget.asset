@@ -29,8 +29,26 @@ MonoBehaviour:
   m_RequiresSettingsUpdate: 0
   m_AutomaticLoading: 0
   m_AutomaticRunning: 0
+<<<<<<< HEAD
   m_Loaders:
   - {fileID: 11400000, guid: ec3b0d8ff17aff54cab9dea178e93f93, type: 2}
+=======
+  m_Loaders: []
+--- !u!114 &-1321807031864586546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d236b7d11115f2143951f1e14045df39, type: 3}
+  m_Name: iPhone Settings
+  m_EditorClassIdentifier: Unity.XR.Management::UnityEngine.XR.Management.XRGeneralSettings
+  m_Manager: {fileID: 4209465521246769136}
+  m_InitManagerOnStart: 1
+>>>>>>> 4fca2f247c002f2cc1277451ca492a37a901e8e1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -50,6 +68,8 @@ MonoBehaviour:
     settings: {fileID: -8102032490814254395}
   - buildTarget: 7
     settings: {fileID: 802484337449859449}
+  - buildTarget: 4
+    settings: {fileID: -1321807031864586546}
 --- !u!114 &802484337449859449
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -64,6 +84,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.XR.Management::UnityEngine.XR.Management.XRGeneralSettings
   m_Manager: {fileID: 8723295122389485692}
   m_InitManagerOnStart: 1
+--- !u!114 &4209465521246769136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4c3631f5e58749a59194e0cf6baf6d5, type: 3}
+  m_Name: iPhone Providers
+  m_EditorClassIdentifier: Unity.XR.Management::UnityEngine.XR.Management.XRManagerSettings
+  m_RequiresSettingsUpdate: 0
+  m_AutomaticLoading: 0
+  m_AutomaticRunning: 0
+  m_Loaders:
+  - {fileID: 11400000, guid: 19b27fcc21a58374882899466d7944af, type: 2}
 --- !u!114 &8723295122389485692
 MonoBehaviour:
   m_ObjectHideFlags: 0

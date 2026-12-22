@@ -16,12 +16,52 @@ namespace SolarSystemAR.UI
         [SerializeField] private DiscoveryProgressController discoveryProgress;
         [Tooltip("Bán kính vùng chạm tối thiểu, đơn vị dp (Android khuyến nghị nút ≥ 48 dp).")]
         [SerializeField, Min(8f)] private float minTouchRadiusDp = 28f;
+        [Tooltip("Ngưỡng dịch chuyển tối đa (dp) để tính là chạm chọn; vượt quá sẽ hiểu là vuốt xoay tay.")]
+        [SerializeField, Min(4f)] private float maxTapDragDp = 14f;
+
+        private bool isTrackingTap;
+        private bool tapExceededDrag;
+        private Vector2 tapStartPosition;
+        private Vector2 tapLastPosition;
 
         public event System.Action<PlanetRuntimeView> Selected;
 
+        private void OnDisable()
+        {
+            isTrackingTap = false;
+            tapExceededDrag = false;
+        }
+
         private void Update()
         {
-            if (!UiPointer.TryGetPressThisFrame(out var screenPosition) || UiPointer.IsOverUi(screenPosition))
+            if (UiPointer.TryGetActivePointer(out var pressedThisFrame, out var screenPosition, out _))
+            {
+                if (pressedThisFrame)
+                {
+                    isTrackingTap = !UiPointer.IsOverUi(screenPosition);
+                    tapExceededDrag = false;
+                    tapStartPosition = screenPosition;
+                    tapLastPosition = screenPosition;
+                }
+                else if (isTrackingTap)
+                {
+                    tapLastPosition = screenPosition;
+                    if (Vector2.Distance(tapStartPosition, screenPosition) > DpToPixels(maxTapDragDp))
+                    {
+                        tapExceededDrag = true;
+                    }
+                }
+
+                return;
+            }
+
+            if (!isTrackingTap)
+            {
+                return;
+            }
+
+            isTrackingTap = false;
+            if (tapExceededDrag || UiPointer.IsOverUi(tapLastPosition))
             {
                 return;
             }
@@ -32,7 +72,7 @@ namespace SolarSystemAR.UI
                 return;
             }
 
-            var picked = Pick(cameraToUse, screenPosition, MinTouchRadiusPixels());
+            var picked = Pick(cameraToUse, tapLastPosition, DpToPixels(minTouchRadiusDp));
             if (picked == null)
             {
                 return;
@@ -97,10 +137,10 @@ namespace SolarSystemAR.UI
             return best;
         }
 
-        private float MinTouchRadiusPixels()
+        private static float DpToPixels(float dp)
         {
             var dpi = Screen.dpi > 0f ? Screen.dpi : 160f * Screen.height / 800f;
-            return minTouchRadiusDp * dpi / 160f;
+            return dp * dpi / 160f;
         }
 
 #if UNITY_EDITOR

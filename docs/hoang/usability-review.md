@@ -18,12 +18,13 @@
 2. Yêu cầu tìm hướng dẫn và thoát hướng dẫn.
 3. Yêu cầu chọn Trái Đất, đọc khoảng cách AU và đóng panel.
 4. Yêu cầu cho biết đã khám phá bao nhiêu thiên thể.
-5. Ghi thời gian hoàn thành, lần chạm sai, câu nói quan sát được và đề xuất.
+5. Hoàn thành quiz, sau đó trả lời hai câu phản tư: “1 AU = 1 m cho bạn thấy gì về khoảng cách?” và “Vì sao kích thước hành tinh phải được phóng đại?”.
+6. Ghi thời gian hoàn thành, lần chạm sai, câu trả lời phản tư và đề xuất.
 
 ## Mẫu ghi feedback
 
-| Người thử | Thiết bị / điều kiện | Hoàn thành | Lỗi chạm | Nhận xét | Hành động |
-|---|---|---:|---:|---|---|
-| Chưa thực hiện | Cần thiết bị Android ARCore ngoài trời | – | – | – | Chờ buổi test thực tế |
+| Người thử | Thiết bị / điều kiện | Hoàn thành | Lỗi chạm | Hiểu tỉ lệ trước/sau | Câu trả lời phản tư | Hành động |
+|---|---|---:|---:|---|---|---|
+| Chưa thực hiện | Cần thiết bị ARCore/ARKit ngoài trời | – | – | – | – | Chờ buổi test thực tế |
 
 > Không ghi nhận kết quả người dùng giả. Scene `HoangFeatureDemo` và ảnh trong `docs/hoang/screenshots/` là đầu vào để nhóm thực hiện buổi test thật.

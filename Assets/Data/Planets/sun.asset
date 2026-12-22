@@ -27,3 +27,20 @@ MonoBehaviour:
   surfaceGravity: 274
   funFact: "Chi\u1EBFm kho\u1EA3ng 99,86% kh\u1ED1i l\u01B0\u1EE3ng c\u1EE7a c\u1EA3 H\u1EC7 M\u1EB7t Tr\u1EDDi. \xC1nh s\xE1ng c\u1EE7a n\xF3 m\u1EA5t kho\u1EA3ng 8 ph\xFAt 20 gi\xE2y \u0111\u1EC3 t\u1EDBi Tr\xE1i \u0110\u1EA5t."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  internalLayers:
+  - name: "Quang c\u1EA7u"
+    description: "L\u1EDBp b\u1EC1 m\u1EB7t ph\xE1t s\xE1ng (~5.500 \xB0C)"
+    outerRadiusRatio: 0.99
+    color: {r: 0.99215686, g: 0.72156864, b: 0.07450981, a: 1}
+  - name: "V\xF9ng \u0111\u1ED1i l\u01B0u"
+    description: "Plasma n\xF3ng d\xE2ng l\xEAn v\xE0 ch\xECm xu\u1ED1ng"
+    outerRadiusRatio: 0.94
+    color: {r: 0.9764706, g: 0.4509804, b: 0.08627451, a: 1}
+  - name: "V\xF9ng b\u1EE9c x\u1EA1"
+    description: "Truy\u1EC1n n\u0103ng l\u01B0\u1EE3ng b\u1EB1ng photon"
+    outerRadiusRatio: 0.7
+    color: {r: 0.98039216, g: 0.8, b: 0.08235294, a: 1}
+  - name: "L\xF5i nhi\u1EC7t h\u1EA1ch"
+    description: "Ph\u1EA3n \u1EE9ng t\u1ED5ng h\u1EE3p Hydro th\xE0nh Heli (~15 tri\u1EC7u \xB0C)"
+    outerRadiusRatio: 0.25
+    color: {r: 0.99607843, g: 0.9764706, b: 0.7647059, a: 1}

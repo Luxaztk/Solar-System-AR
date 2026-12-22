@@ -7,21 +7,22 @@ using UnityEngine.UI;
 namespace SolarSystemAR.UI
 {
     /// <summary>
-    /// Nút chọn chế độ tỉ lệ trên menu chính:
+    /// Nút chọn 3 chế độ tỉ lệ trên menu chính:
     /// <list type="bullet">
-    /// <item><b>Trong phòng</b> (mặc định): khoảng cách nén √AU, cả hệ ~3 m, chuẩn bị cho quỹ đạo quay.</item>
-    /// <item><b>Ngoài trời</b>: đúng tỉ lệ 1 m = 1 AU, Sao Hải Vương ~30 m, để đi bộ khám phá.</item>
+    /// <item><b>Mặt bàn</b> (mặc định mới): thu gọn ~1 m, nâng 20 cm trên mặt bàn, có quỹ đạo quay.</item>
+    /// <item><b>Trong phòng</b>: nén √AU, cả hệ ~5,5 m, nâng 1 m, quỹ đạo quay rất chậm.</item>
+    /// <item><b>Ngoài trời</b>: đúng tỉ lệ 1 m = 1 AU, tuyến đi bộ ~30 m, nâng 1 m.</item>
     /// </list>
-    /// Lựa chọn được nhớ giữa các lần mở app (PlayerPrefs). Đổi chế độ khi hệ đang hiển thị sẽ
-    /// đặt lại để người dùng đặt Mặt Trời mới theo thang mới.
+    /// Lựa chọn được nhớ giữa các lần mở app (PlayerPrefs).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ScaleModeSelector : MonoBehaviour
     {
-        private const string PrefsKey = "SolarSystemAR.ScaleMode";
+        private const string PrefsKey = "SolarSystemAR.ScaleModeV2";
 
         [SerializeField] private SolarSystemManager solarSystem;
         [SerializeField] private PlanetInfoPanel infoPanel;
+        [SerializeField] private SolarSystemScale tabletopScale;
         [SerializeField] private SolarSystemScale roomScale;
         [SerializeField] private SolarSystemScale walkScale;
         [SerializeField] private Button toggleButton;
@@ -29,16 +30,20 @@ namespace SolarSystemAR.UI
         [Tooltip("Mô tả ngắn dưới nút (tuỳ chọn).")]
         [SerializeField] private Text hint;
 
+        private int currentIndex;
+
         public SolarSystemScale Current { get; private set; }
-        public bool IsRoomMode => Current == roomScale;
+        public bool IsTabletopMode => Current == tabletopScale && tabletopScale != null;
+        public bool IsRoomMode => Current == roomScale && roomScale != null;
+        public bool IsOutdoorMode => Current == walkScale && walkScale != null;
 
         public event Action<SolarSystemScale> ModeChanged;
 
         private void Awake()
         {
             if (toggleButton != null) toggleButton.onClick.AddListener(Toggle);
-            var savedRoom = PlayerPrefs.GetInt(PrefsKey, 0) == 0;
-            Apply(savedRoom || walkScale == null ? roomScale : walkScale, save: false);
+            var savedIndex = PlayerPrefs.GetInt(PrefsKey, 0);
+            ApplyIndex(savedIndex, save: false);
         }
 
         private void OnDestroy()
@@ -48,53 +53,77 @@ namespace SolarSystemAR.UI
 
         public void Toggle()
         {
-            Apply(IsRoomMode ? walkScale : roomScale, save: true);
+            ApplyIndex((currentIndex + 1) % 3, save: true);
         }
 
         public void SetRoomMode(bool room)
         {
-            Apply(room ? roomScale : walkScale, save: true);
+            ApplyIndex(room ? 1 : 2, save: true);
         }
 
-        private void Apply(SolarSystemScale scale, bool save)
+        private void ApplyIndex(int index, bool save)
         {
-            if (scale == null) scale = roomScale != null ? roomScale : walkScale;
-            if (scale == null) return;
+            var modes = new[] { tabletopScale, roomScale, walkScale };
+            var normalized = ((index % 3) + 3) % 3;
+            SolarSystemScale chosen = null;
+            for (var step = 0; step < 3; step++)
+            {
+                var candidateIndex = (normalized + step) % 3;
+                if (modes[candidateIndex] != null)
+                {
+                    normalized = candidateIndex;
+                    chosen = modes[candidateIndex];
+                    break;
+                }
+            }
 
-            Current = scale;
-            if (solarSystem != null) solarSystem.SetScale(scale);
-            if (infoPanel != null) infoPanel.SetScale(scale);
+            if (chosen == null) return;
+
+            currentIndex = normalized;
+            Current = chosen;
+            if (solarSystem != null) solarSystem.SetScale(chosen);
+            if (infoPanel != null) infoPanel.SetScale(chosen);
             if (save)
             {
-                PlayerPrefs.SetInt(PrefsKey, scale == roomScale ? 0 : 1);
+                PlayerPrefs.SetInt(PrefsKey, currentIndex);
                 PlayerPrefs.Save();
             }
 
             RefreshLabel();
-            ModeChanged?.Invoke(scale);
+            ModeChanged?.Invoke(chosen);
         }
 
         private void RefreshLabel()
         {
             if (label != null)
             {
-                label.text = IsRoomMode ? "CHẾ ĐỘ: TRONG PHÒNG  (~3 m)" : "CHẾ ĐỘ: NGOÀI TRỜI  (~30 m)";
+                label.text = currentIndex switch
+                {
+                    0 => "CHẾ ĐỘ: MẶT BÀN  (~1 m)",
+                    1 => "CHẾ ĐỘ: TRONG PHÒNG  (5,5 m)",
+                    _ => "CHẾ ĐỘ: NGOÀI TRỜI  (~30 m)",
+                };
             }
 
             if (hint != null)
             {
-                hint.text = IsRoomMode
-                    ? "Thu gọn để xem cả hệ trong phòng · chạm để đổi sang đi bộ đúng tỉ lệ"
-                    : "Đúng tỉ lệ 1 m = 1 AU, cần sân rộng · chạm để đổi sang trong phòng";
+                hint.text = currentIndex switch
+                {
+                    0 => "Quét mặt bàn, xem trọn 8 quỹ đạo quay · chạm để đổi chế độ",
+                    1 => "Đứng trong phòng (cao 1 m), hành tinh quay chậm · chạm để đổi chế độ",
+                    _ => "Đi bộ đúng tỉ lệ 1 m = 1 AU (sân rộng) · chạm để đổi chế độ",
+                };
             }
         }
 
 #if UNITY_EDITOR
-        public void Configure(SolarSystemManager system, PlanetInfoPanel panel, SolarSystemScale room,
-            SolarSystemScale walk, Button button, Text buttonLabel, Text hintText)
+        public void Configure(SolarSystemManager system, PlanetInfoPanel panel,
+            SolarSystemScale tabletop, SolarSystemScale room, SolarSystemScale walk,
+            Button button, Text buttonLabel, Text hintText)
         {
             solarSystem = system;
             infoPanel = panel;
+            tabletopScale = tabletop;
             roomScale = room;
             walkScale = walk;
             toggleButton = button;

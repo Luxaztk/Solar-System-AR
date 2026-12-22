@@ -35,6 +35,7 @@ namespace SolarSystemAR.UI
         private int currentIndex;
         private int score;
         private bool answered;
+        private bool completed;
 
         private void Awake()
         {
@@ -51,7 +52,14 @@ namespace SolarSystemAR.UI
         private void OnEnable()
         {
             EnsureLoaded();
-            ShowCurrent();
+            if (completed)
+            {
+                RestartQuiz();
+            }
+            else
+            {
+                ShowCurrent();
+            }
         }
 
         public void Choose(int optionIndex)
@@ -78,24 +86,52 @@ namespace SolarSystemAR.UI
             feedbackText.color = correct ? correctTextColor : wrongTextColor;
             feedbackText.text = (correct ? "Chính xác! " : "Chưa đúng. ") + current.explanation;
             UpdateCounter();
+            var isLast = currentIndex == questions.Length - 1;
+            completed = isLast;
+            if (isLast)
+            {
+                feedbackText.text += BuildScaleReflection(score, questions.Length);
+            }
             if (nextButton != null)
             {
-                var isLast = currentIndex == questions.Length - 1;
-                nextButton.GetComponentInChildren<Text>().text = isLast ? "CHƠI LẠI" : "CÂU TIẾP THEO";
+                nextButton.GetComponentInChildren<Text>().text = isLast ? "LÀM LẠI TỪ ĐẦU" : "CÂU TIẾP THEO";
                 nextButton.gameObject.SetActive(true);
             }
         }
 
         private void Next()
         {
-            currentIndex++;
-            if (currentIndex >= questions.Length)
+            if (questions == null || questions.Length == 0)
             {
-                currentIndex = 0;
-                score = 0;
+                return;
             }
 
+            if (completed || currentIndex >= questions.Length - 1)
+            {
+                RestartQuiz();
+                return;
+            }
+
+            currentIndex++;
             ShowCurrent();
+        }
+
+        /// <summary>Bắt đầu lại từ câu đầu, xóa điểm và toàn bộ trạng thái đáp án cũ.</summary>
+        public void RestartQuiz()
+        {
+            EnsureLoaded();
+            currentIndex = 0;
+            score = 0;
+            answered = false;
+            completed = false;
+            ShowCurrent();
+        }
+
+        /// <summary>Nội dung tổng kết buộc người học liên hệ điểm số với ý nghĩa của mô hình tỉ lệ.</summary>
+        public static string BuildScaleReflection(int correctAnswers, int totalQuestions)
+        {
+            return $"\n\nHoàn thành: {correctAnswers}/{totalQuestions}. PHẢN TƯ VỀ TỈ LỆ: " +
+                   "1 AU = 1 m cho bạn thấy gì về khoảng cách? Vì sao kích thước hành tinh phải được phóng đại?";
         }
 
         private void EnsureLoaded()
@@ -162,6 +198,7 @@ namespace SolarSystemAR.UI
             questions = null;
             currentIndex = 0;
             score = 0;
+            completed = false;
             EnsureLoaded();
             ShowCurrent();
             Choose(optionIndex);

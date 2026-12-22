@@ -9,11 +9,16 @@ namespace SolarSystemAR.Core
         Linear = 0,
 
         /// <summary>
-        /// Nén: mét = √AU × <see cref="SolarSystemScale.MetresPerAU"/>. Giữ đúng thứ tự và các hành tinh
-        /// trong không bị dồn cục, nhưng khoảng cách tương đối KHÔNG đúng tỉ lệ (mô hình trong phòng,
-        /// dùng được cho quỹ đạo quay sau này).
+        /// Nén: mét = √AU × <see cref="SolarSystemScale.MetresPerAU"/> (mô hình mặt bàn).
         /// </summary>
         SqrtCompressed = 1,
+
+        /// <summary>
+        /// Căn bậc hai chuẩn hóa về đoạn [<see cref="SolarSystemScale.MinOrbitRadiusMetres"/>,
+        /// <see cref="SolarSystemScale.MaxOrbitRadiusMetres"/>] từ Sao Thủy đến Sao Hải Vương
+        /// (mô hình trong phòng 0,25 m – 3,00 m).
+        /// </summary>
+        NormalizedSqrt = 2,
     }
 
     /// <summary>
@@ -30,6 +35,7 @@ namespace SolarSystemAR.Core
     public sealed class SolarSystemScale : ScriptableObject
     {
         private const float MercuryAu = 0.387f;
+        private const float NeptuneAu = 30.069f;
 
         [Tooltip("Tên hiển thị của chế độ trên menu.")]
         [SerializeField] private string displayName = "Đi bộ ngoài trời";
@@ -39,6 +45,12 @@ namespace SolarSystemAR.Core
 
         [Tooltip("Linear: số mét cho 1 AU. SqrtCompressed: số mét cho √1 AU (Trái Đất).")]
         [SerializeField, Min(0.01f)] private float metresPerAU = ScaleCalculator.DefaultMetresPerAU;
+
+        [Tooltip("NormalizedSqrt: bán kính quỹ đạo Sao Thủy (mét).")]
+        [SerializeField, Min(0.01f)] private float minOrbitRadiusMetres = 0.25f;
+
+        [Tooltip("NormalizedSqrt: bán kính quỹ đạo Sao Hải Vương (mét).")]
+        [SerializeField, Min(0.05f)] private float maxOrbitRadiusMetres = 3f;
 
         [Tooltip("Đường kính hiển thị của Trái Đất trong AR (mét).")]
         [SerializeField, Min(0.001f)] private float earthDiameterMetres = 0.08f;
@@ -60,11 +72,23 @@ namespace SolarSystemAR.Core
         [Tooltip("Hành tinh cách Mặt Trời từ chừng này mét trở lên được tạo ARAnchor riêng để giảm trôi.")]
         [SerializeField, Min(0f)] private float individualAnchorMinMetres = 4f;
 
+        [Header("Độ cao & Quỹ đạo")]
+        [Tooltip("Độ cao tâm hệ hành tinh phía trên mặt phẳng đã đặt (mét). Mặt bàn ~0,20 m; Trong phòng/Ngoài trời ~1,0 m.")]
+        [SerializeField, Min(0f)] private float elevationAbovePlaneMetres = 1f;
+
+        [Tooltip("Bật chuyển động quỹ đạo chậm quanh Mặt Trời (dùng cho Mặt bàn & Trong phòng).")]
+        [SerializeField] private bool enableOrbitalMotion;
+
+        [Tooltip("Hệ số nhân tốc độ quỹ đạo của chế độ này (nhỏ hơn = di chuyển chậm hơn để dễ chạm).")]
+        [SerializeField, Min(0f)] private float orbitSpeedMultiplier = 1f;
+
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public SolarDistanceMode DistanceMode => distanceMode;
         /// <summary>True khi khoảng cách đúng tỉ lệ (chế độ đi bộ).</summary>
         public bool IsTrueToScale => distanceMode == SolarDistanceMode.Linear;
         public float MetresPerAU => metresPerAU;
+        public float MinOrbitRadiusMetres => minOrbitRadiusMetres;
+        public float MaxOrbitRadiusMetres => Mathf.Max(minOrbitRadiusMetres, maxOrbitRadiusMetres);
         public float EarthDiameterMetres => earthDiameterMetres;
         public float MinimumPlanetDiameterMetres => minimumPlanetDiameterMetres;
         public float PlanetSizeCurveExponent => planetSizeCurveExponent;
@@ -72,6 +96,9 @@ namespace SolarSystemAR.Core
         public float ArrivalRadiusMinMetres => arrivalRadiusMinMetres;
         public float ArrivalRadiusMaxMetres => Mathf.Max(arrivalRadiusMinMetres, arrivalRadiusMaxMetres);
         public float IndividualAnchorMinMetres => individualAnchorMinMetres;
+        public float ElevationAbovePlaneMetres => elevationAbovePlaneMetres;
+        public bool EnableOrbitalMotion => enableOrbitalMotion;
+        public float OrbitSpeedMultiplier => orbitSpeedMultiplier;
 
         /// <summary>Đường kính hiển thị (mét) của một thiên thể theo thang này.</summary>
         public float DiameterMetres(PlanetData data)
@@ -93,6 +120,16 @@ namespace SolarSystemAR.Core
         /// <summary>Đổi AU sang mét theo chế độ của thang này.</summary>
         public float DistanceMetresForAu(float astronomicalUnits)
         {
+            if (astronomicalUnits <= 0f) return 0f;
+
+            if (distanceMode == SolarDistanceMode.NormalizedSqrt)
+            {
+                var sqrtMin = Mathf.Sqrt(MercuryAu);
+                var sqrtMax = Mathf.Sqrt(NeptuneAu);
+                var t = Mathf.Clamp01((Mathf.Sqrt(astronomicalUnits) - sqrtMin) / (sqrtMax - sqrtMin));
+                return minOrbitRadiusMetres + (MaxOrbitRadiusMetres - minOrbitRadiusMetres) * t;
+            }
+
             return distanceMode == SolarDistanceMode.SqrtCompressed
                 ? ScaleCalculator.CompressedAuToMeters(astronomicalUnits, metresPerAU)
                 : ScaleCalculator.AuToMeters(astronomicalUnits, metresPerAU);
@@ -101,10 +138,8 @@ namespace SolarSystemAR.Core
         /// <summary>Vị trí thế giới của thiên thể: gốc (Mặt Trời) + hướng ngang × khoảng cách theo thang.</summary>
         public Vector3 CalculatePosition(Vector3 origin, Vector3 horizontalDirection, PlanetData data)
         {
-            var au = data == null ? 0f : data.DistanceFromSunAu;
-            return distanceMode == SolarDistanceMode.SqrtCompressed
-                ? ScaleCalculator.CalculatePosition(origin, horizontalDirection, Mathf.Sqrt(au), metresPerAU)
-                : ScaleCalculator.CalculatePosition(origin, horizontalDirection, au, metresPerAU);
+            var distanceMetres = DistanceMetres(data);
+            return ScaleCalculator.CalculatePosition(origin, horizontalDirection, distanceMetres, 1f);
         }
 
         /// <summary>Tỉ lệ Mặt Trời đang bị thu nhỏ so với thực tế (vd. 0,18 = còn 18%).</summary>
@@ -139,13 +174,23 @@ namespace SolarSystemAR.Core
         }
 
         public void ConfigureMode(string displayNameValue, SolarDistanceMode mode, float arrivalMin, float arrivalMax,
-            float anchorMinMetres)
+            float anchorMinMetres, float elevationMetres = 1f, bool orbitalMotion = false, float orbitSpeed = 1f)
         {
             displayName = displayNameValue;
             distanceMode = mode;
             arrivalRadiusMinMetres = arrivalMin;
             arrivalRadiusMaxMetres = arrivalMax;
             individualAnchorMinMetres = anchorMinMetres;
+            elevationAbovePlaneMetres = Mathf.Max(0f, elevationMetres);
+            enableOrbitalMotion = orbitalMotion;
+            orbitSpeedMultiplier = Mathf.Max(0f, orbitSpeed);
+            OnValidate();
+        }
+
+        public void ConfigureNormalizedOrbitRange(float minRadius, float maxRadius)
+        {
+            minOrbitRadiusMetres = Mathf.Max(0.01f, minRadius);
+            maxOrbitRadiusMetres = Mathf.Max(minOrbitRadiusMetres, maxRadius);
             OnValidate();
         }
 #endif

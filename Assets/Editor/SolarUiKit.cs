@@ -51,6 +51,8 @@ namespace SolarSystemAR.Editor
             public Text StatusText;
             public Button ResetButton;
             public Button GpsButton;
+            public Button GuidesButton;
+            public Text GuidesButtonLabel;
             public Button RotationButton;
             public Text RotationButtonLabel;
             public GameObject NavigationRoot;
@@ -88,13 +90,16 @@ namespace SolarSystemAR.Editor
                     out ui.NavigationArrow,
                     out ui.NavigationLabel,
                     out ui.NavigationButton);
-                ui.ResetButton = PillButton("ĐẶT LẠI", ui.Hud.transform, SurfaceRaised, TextMain, 28);
-                SetRect(ui.ResetButton.GetComponent<RectTransform>(), new Vector2(0.62f, 0.025f), new Vector2(0.965f, 0.08f), Vector2.zero, Vector2.zero);
-                ui.RotationButton = PillButton("QUAY 1×", ui.Hud.transform, SurfaceRaised, Primary, 26);
-                SetRect(ui.RotationButton.GetComponent<RectTransform>(), new Vector2(0.27f, 0.025f), new Vector2(0.60f, 0.08f), Vector2.zero, Vector2.zero);
+                ui.ResetButton = PillButton("ĐẶT LẠI", ui.Hud.transform, SurfaceRaised, TextMain, 25);
+                SetRect(ui.ResetButton.GetComponent<RectTransform>(), new Vector2(0.71f, 0.025f), new Vector2(0.965f, 0.08f), Vector2.zero, Vector2.zero);
+                ui.RotationButton = PillButton("QUAY 1×", ui.Hud.transform, SurfaceRaised, Primary, 24);
+                SetRect(ui.RotationButton.GetComponent<RectTransform>(), new Vector2(0.435f, 0.025f), new Vector2(0.695f, 0.08f), Vector2.zero, Vector2.zero);
                 ui.RotationButtonLabel = ui.RotationButton.GetComponentInChildren<Text>();
-                ui.GpsButton = PillButton("GPS", ui.Hud.transform, SurfaceRaised, TextMain, 28);
-                SetRect(ui.GpsButton.GetComponent<RectTransform>(), new Vector2(0.035f, 0.025f), new Vector2(0.25f, 0.08f), Vector2.zero, Vector2.zero);
+                ui.GuidesButton = PillButton("TRỤC: BẬT", ui.Hud.transform, SurfaceRaised, SunYellow, 22);
+                SetRect(ui.GuidesButton.GetComponent<RectTransform>(), new Vector2(0.195f, 0.025f), new Vector2(0.42f, 0.08f), Vector2.zero, Vector2.zero);
+                ui.GuidesButtonLabel = ui.GuidesButton.GetComponentInChildren<Text>();
+                ui.GpsButton = PillButton("GPS", ui.Hud.transform, SurfaceRaised, TextMain, 25);
+                SetRect(ui.GpsButton.GetComponent<RectTransform>(), new Vector2(0.035f, 0.025f), new Vector2(0.18f, 0.08f), Vector2.zero, Vector2.zero);
             }
 
             // Info Panel tạo sau HUD để nằm đè lên các nút đáy khi mở.
@@ -156,18 +161,25 @@ namespace SolarSystemAR.Editor
             var accent = Circle("Màu thiên thể", root.transform, SunYellow);
             SetPoint(accent.rectTransform, new Vector2(0.085f, 0.905f), new Vector2(72f, 72f));
 
-            var title = Text("Tên thiên thể", root.transform, 46, FontStyle.Bold, TextAnchor.MiddleLeft, TextMain);
+            var title = Text("Tên thiên thể", root.transform, 42, FontStyle.Bold, TextAnchor.MiddleLeft, TextMain);
             title.resizeTextForBestFit = true;
-            title.resizeTextMinSize = 32;
-            title.resizeTextMaxSize = 46;
-            SetRect(title.rectTransform, new Vector2(0.15f, 0.85f), new Vector2(arMode ? 0.585f : 0.84f, 0.96f), Vector2.zero, Vector2.zero);
+            title.resizeTextMinSize = 26;
+            title.resizeTextMaxSize = 42;
+            SetRect(title.rectTransform, new Vector2(0.145f, 0.85f), new Vector2(arMode ? 0.455f : 0.65f, 0.96f), Vector2.zero, Vector2.zero);
+
+            var cutaway = PillButton("MẶT CẮT", root.transform, SunYellow, OnPrimary, 22);
+            SetRect(cutaway.GetComponent<RectTransform>(),
+                new Vector2(arMode ? 0.465f : 0.66f, 0.865f),
+                new Vector2(arMode ? 0.655f : 0.86f, 0.945f),
+                Vector2.zero, Vector2.zero);
+            var cutawayLabel = cutaway.GetComponentInChildren<Text>();
 
             Button guide = null;
             if (arMode)
             {
                 // Chọn thiên thể đang xem làm mục tiêu của mũi tên điều hướng (W6-L2).
-                guide = PillButton("DẪN ĐƯỜNG", root.transform, Primary, OnPrimary, 24);
-                SetRect(guide.GetComponent<RectTransform>(), new Vector2(0.6f, 0.865f), new Vector2(0.86f, 0.945f), Vector2.zero, Vector2.zero);
+                guide = PillButton("DẪN ĐƯỜNG", root.transform, Primary, OnPrimary, 21);
+                SetRect(guide.GetComponent<RectTransform>(), new Vector2(0.665f, 0.865f), new Vector2(0.86f, 0.945f), Vector2.zero, Vector2.zero);
             }
 
             var close = CircleButton("×", root.transform, SurfaceRaised, TextMain, 46);
@@ -188,7 +200,10 @@ namespace SolarSystemAR.Editor
             funFact.supportRichText = true;
             SetRect(funFact.rectTransform, new Vector2(0.05f, 0.535f), new Vector2(0.95f, 0.655f), Vector2.zero, Vector2.zero);
 
-            // 8 ô số liệu: 2 hàng × 4 cột.
+            // 8 ô số liệu: 2 hàng × 4 cột (đặt trong container để chuyển nhanh sang chú thích Mặt cắt).
+            var factsRoot = Rect("Facts Grid", root.transform).gameObject;
+            SetRect(factsRoot.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
             const int columns = 4;
             var values = new Text[FactLabels.Length];
             const float left = 0.04f, right = 0.96f, bottom = 0.035f, top = 0.52f, gap = 0.018f;
@@ -201,7 +216,7 @@ namespace SolarSystemAR.Editor
                 var row = i / columns;
                 var x = left + column * (tileWidth + gap);
                 var y = top - (row + 1) * tileHeight - row * gap * 2f;
-                var tile = Rounded($"Ô {FactLabels[i]}", root.transform, SurfaceRaised, 24f);
+                var tile = Rounded($"Ô {FactLabels[i]}", factsRoot.transform, SurfaceRaised, 24f);
                 SetRect(tile.rectTransform, new Vector2(x, y), new Vector2(x + tileWidth, y + tileHeight), Vector2.zero, Vector2.zero);
 
                 var label = Text(FactLabels[i], tile.transform, 21, FontStyle.Normal, TextAnchor.LowerLeft, TextMuted);
@@ -214,8 +229,21 @@ namespace SolarSystemAR.Editor
                 SetRect(values[i].rectTransform, Vector2.zero, new Vector2(1f, 0.54f), new Vector2(16f, 8f), new Vector2(-8f, -4f));
             }
 
+            // Bảng chú thích màu các lớp cấu trúc bên trong (hiện khi bấm nút MẶT CẮT).
+            var layersCard = Rounded("Layers Legend", root.transform, SurfaceRaised, 26f);
+            SetRect(layersCard.rectTransform, new Vector2(left, bottom), new Vector2(right, top), Vector2.zero, Vector2.zero);
+            var layersText = Text("Cấu trúc lớp", layersCard.transform, 25, FontStyle.Normal, TextAnchor.UpperLeft, TextMain);
+            layersText.supportRichText = true;
+            layersText.resizeTextForBestFit = true;
+            layersText.resizeTextMinSize = 16;
+            layersText.resizeTextMaxSize = 25;
+            layersText.lineSpacing = 1.15f;
+            SetRect(layersText.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 14f), new Vector2(-24f, -14f));
+            layersCard.gameObject.SetActive(false);
+
             var component = root.gameObject.AddComponent<PlanetInfoPanel>();
-            component.Configure(root.gameObject, title, summary, values, accent, close, scale, guide, funFact);
+            component.Configure(root.gameObject, title, summary, values, accent, close, scale, guide, funFact,
+                cutaway, cutawayLabel, factsRoot, layersCard.gameObject, layersText);
             root.gameObject.SetActive(false);
             return component;
         }

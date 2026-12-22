@@ -27,3 +27,20 @@ MonoBehaviour:
   surfaceGravity: 23.1
   funFact: "V\u1EBFt \u0110\u1ECF L\u1EDBn l\xE0 m\u1ED9t c\u01A1n b\xE3o r\u1ED9ng h\u01A1n c\u1EA3 Tr\xE1i \u0110\u1EA5t, \u0111\xE3 t\u1ED3n t\u1EA1i \xEDt nh\u1EA5t v\xE0i tr\u0103m n\u0103m."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  internalLayers:
+  - name: "Kh\xED quy\u1EC3n H\u2082/He"
+    description: "C\xE1c d\u1EA3i m\xE2y amoniac v\xE0 b\xE3o l\u1EDBn"
+    outerRadiusRatio: 0.99
+    color: {r: 0.84705883, g: 0.7921569, b: 0.6156863, a: 1}
+  - name: "Hydro l\u1ECFng"
+    description: "Kh\xED b\u1ECB n\xE9n th\xE0nh ch\u1EA5t l\u1ECFng d\xE0y \u0111\u1EB7c"
+    outerRadiusRatio: 0.92
+    color: {r: 0.7529412, g: 0.5176471, b: 0.34117648, a: 1}
+  - name: "Hydro kim lo\u1EA1i"
+    description: "D\u1EABn \u0111i\u1EC7n, sinh ra t\u1EEB tr\u01B0\u1EDDng c\u1EF1c m\u1EA1nh"
+    outerRadiusRatio: 0.78
+    color: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
+  - name: "L\xF5i \u0111\u1EB7c"
+    description: "\u0110\xE1, kim lo\u1EA1i v\xE0 b\u0103ng \xE1p su\u1EA5t si\xEAu cao"
+    outerRadiusRatio: 0.18
+    color: {r: 0.8980392, g: 0.90588236, b: 0.92156863, a: 1}

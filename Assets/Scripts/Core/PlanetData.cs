@@ -1,7 +1,19 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SolarSystemAR.Core
 {
+    /// <summary>Một lớp cấu trúc bên trong thiên thể (dùng cho chế độ Mặt cắt 3D).</summary>
+    [Serializable]
+    public struct PlanetLayerData
+    {
+        public string name;
+        public string description;
+        [Range(0.05f, 1f)] public float outerRadiusRatio;
+        public Color color;
+    }
+
     /// <summary>
     /// Nguồn số liệu DUY NHẤT của dự án cho mỗi thiên thể. AU là bán trục lớn
     /// (khoảng cách trung bình) theo NASA NSSDC, làm tròn 3 chữ số thập phân;
@@ -29,6 +41,8 @@ namespace SolarSystemAR.Core
         [SerializeField, Min(0f)] private float surfaceGravity;
         [SerializeField, TextArea(2, 4)] private string funFact;
         [SerializeField] private string sourceUrl;
+        [Tooltip("Các lớp cấu trúc bên trong (sắp xếp từ ngoài vào trong, bán kính chuẩn hóa 0..1).")]
+        [SerializeField] private PlanetLayerData[] internalLayers = Array.Empty<PlanetLayerData>();
 
         public string Id => id;
         public string DisplayName => displayName;
@@ -46,6 +60,7 @@ namespace SolarSystemAR.Core
         public float SurfaceGravity => surfaceGravity;
         public string FunFact => funFact;
         public string SourceUrl => sourceUrl;
+        public IReadOnlyList<PlanetLayerData> InternalLayers => internalLayers;
         public bool IsStar => distanceFromSunAu <= 0f;
 
 #if UNITY_EDITOR
@@ -82,6 +97,11 @@ namespace SolarSystemAR.Core
             meanTemperatureC = newMeanTemperatureC;
             surfaceGravity = newSurfaceGravity;
             funFact = newFunFact;
+        }
+
+        public void ConfigureInternalLayers(PlanetLayerData[] layers)
+        {
+            internalLayers = layers ?? Array.Empty<PlanetLayerData>();
         }
 #endif
     }

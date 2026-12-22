@@ -12,13 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f07bf49f18afaef4e99e418457395245, type: 3}
   m_Name: SolarSystemScale_Room
   m_EditorClassIdentifier: Assembly-CSharp::SolarSystemAR.Core.SolarSystemScale
-  displayName: "Trong ph\xF2ng \xB7 thu g\u1ECDn (~3 m)"
-  distanceMode: 1
-  metresPerAU: 0.5
-  earthDiameterMetres: 0.06
-  minimumPlanetDiameterMetres: 0.04
+  displayName: "Trong ph\xF2ng \xB7 qu\u1EF9 \u0111\u1EA1o 5,5 m"
+  distanceMode: 2
+  metresPerAU: 1
+  minOrbitRadiusMetres: 0.45833334
+  maxOrbitRadiusMetres: 5.5
+  earthDiameterMetres: 0.088878825
+  minimumPlanetDiameterMetres: 0.055
   planetSizeCurveExponent: 0.5
-  sunDiameterMetres: 0.3
-  arrivalRadiusMinMetres: 0.05
-  arrivalRadiusMaxMetres: 0.25
+  sunDiameterMetres: 0.55
+  arrivalRadiusMinMetres: 0.08
+  arrivalRadiusMaxMetres: 0.35
   individualAnchorMinMetres: 1000
+  elevationAbovePlaneMetres: 1
+  enableOrbitalMotion: 1
+  orbitSpeedMultiplier: 0.6
