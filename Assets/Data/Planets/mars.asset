@@ -27,3 +27,16 @@ MonoBehaviour:
   surfaceGravity: 3.7
   funFact: "C\xF3 n\xFAi l\u1EEDa Olympus Mons cao kho\u1EA3ng 22 km, g\u1EA5p kho\u1EA3ng 2,5 l\u1EA7n \u0111\u1EC9nh Everest."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  internalLayers:
+  - name: "V\u1ECF oxit s\u1EAFt"
+    description: "B\u1EE5i v\xE0 \u0111\xE1 gi\xE0u s\u1EAFt t\u1EA1o m\xE0u \u0111\u1ECF"
+    outerRadiusRatio: 0.99
+    color: {r: 0.7254902, g: 0.10980392, b: 0.10980392, a: 1}
+  - name: Manti silicat
+    description: "L\u1EDBp \u0111\xE1 d\xE0y kh\xF4ng ho\u1EA1t \u0111\u1ED9ng ki\u1EBFn t\u1EA1o"
+    outerRadiusRatio: 0.94
+    color: {r: 0.91764706, g: 0.34509805, b: 0.047058824, a: 1}
+  - name: "L\xF5i s\u1EAFt \u2013 l\u01B0u hu\u1EF3nh"
+    description: "L\xF5i kim lo\u1EA1i m\u1ED9t ph\u1EA7n l\u1ECFng"
+    outerRadiusRatio: 0.5
+    color: {r: 0.9882353, g: 0.827451, b: 0.3019608, a: 1}

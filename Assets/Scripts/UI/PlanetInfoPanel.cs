@@ -1,4 +1,6 @@
+using System;
 using System.Globalization;
+using System.Text;
 using SolarSystemAR.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,6 +20,12 @@ namespace SolarSystemAR.UI
         [SerializeField] private Button closeButton;
         [Tooltip("Nút \"Dẫn đường\" (chỉ có trong scene AR): chọn thiên thể này làm mục tiêu của mũi tên.")]
         [SerializeField] private Button guideButton;
+        [Tooltip("Nút bật/tắt chế độ Mặt cắt lớp cấu trúc bên trong thiên thể.")]
+        [SerializeField] private Button cutawayButton;
+        [SerializeField] private Text cutawayButtonLabel;
+        [SerializeField] private GameObject factsGridRoot;
+        [SerializeField] private GameObject layersLegendRoot;
+        [SerializeField] private Text layersLegendText;
         [Tooltip("Nếu có: thêm dòng khoảng cách trong mô hình AR và ghi chú Mặt Trời đã thu nhỏ.")]
         [SerializeField] private SolarSystemScale scale;
         [Tooltip("Dòng \"Bạn có biết?\" (tuỳ chọn). Nếu trống thì nối vào cuối mô tả.")]
@@ -26,8 +34,14 @@ namespace SolarSystemAR.UI
         /// <summary>Thiên thể đang hiển thị; null khi panel đóng.</summary>
         public PlanetData CurrentData { get; private set; }
 
+        /// <summary>True khi đang bật chế độ Mặt cắt lớp cho thiên thể đang xem.</summary>
+        public bool IsCutawayShown { get; private set; }
+
         /// <summary>Người dùng bấm "Dẫn đường" cho thiên thể đang xem.</summary>
-        public event System.Action<PlanetData> GuideRequested;
+        public event Action<PlanetData> GuideRequested;
+
+        /// <summary>Người dùng bật/tắt chế độ Mặt cắt lớp.</summary>
+        public event Action<bool> CutawayToggled;
 
         private void Awake()
         {
@@ -40,6 +54,11 @@ namespace SolarSystemAR.UI
             {
                 guideButton.onClick.AddListener(RequestGuide);
             }
+
+            if (cutawayButton != null)
+            {
+                cutawayButton.onClick.AddListener(ToggleCutaway);
+            }
         }
 
         private void RequestGuide()
@@ -50,11 +69,24 @@ namespace SolarSystemAR.UI
             GuideRequested?.Invoke(data);
         }
 
+        public void ToggleCutaway()
+        {
+            if (CurrentData == null) return;
+            SetCutawayState(!IsCutawayShown, notify: true);
+        }
+
         public void Show(PlanetData data)
         {
             if (data == null)
             {
                 return;
+            }
+
+            var isSameBodyOpen = CurrentData == data && panelRoot != null && panelRoot.activeSelf;
+            var isSwitchingBody = CurrentData != null && CurrentData != data;
+            if (isSwitchingBody && IsCutawayShown)
+            {
+                SetCutawayState(false, notify: true);
             }
 
             CurrentData = data;
@@ -69,6 +101,7 @@ namespace SolarSystemAR.UI
             {
                 summaryText.text += "\n" + fact;
             }
+
             var values = BuildFactValues(data);
             for (var i = 0; i < factValueTexts.Length && i < values.Length; i++)
             {
@@ -78,12 +111,27 @@ namespace SolarSystemAR.UI
                 }
             }
 
+            if (layersLegendText != null)
+            {
+                layersLegendText.text = BuildLayersLegend(data);
+            }
+
             accentImage.color = data.DisplayColor;
+            if (!isSameBodyOpen)
+            {
+                SetCutawayState(false, notify: false);
+            }
+
             panelRoot.SetActive(true);
         }
 
         public void Hide()
         {
+            if (IsCutawayShown)
+            {
+                SetCutawayState(false, notify: true);
+            }
+
             CurrentData = null;
             panelRoot.SetActive(false);
         }
@@ -93,6 +141,49 @@ namespace SolarSystemAR.UI
         {
             scale = scaleSettings;
             if (CurrentData != null) Show(CurrentData);
+        }
+
+        private void SetCutawayState(bool active, bool notify)
+        {
+            IsCutawayShown = active;
+            if (factsGridRoot != null) factsGridRoot.SetActive(!active);
+            if (layersLegendRoot != null) layersLegendRoot.SetActive(active);
+            if (cutawayButtonLabel != null)
+            {
+                cutawayButtonLabel.text = active ? "THÔNG SỐ" : "MẶT CẮT";
+            }
+
+            if (notify)
+            {
+                CutawayToggled?.Invoke(active);
+            }
+        }
+
+        private static string BuildLayersLegend(PlanetData data)
+        {
+            if (data == null || data.InternalLayers == null || data.InternalLayers.Count == 0)
+            {
+                return "Chưa có dữ liệu cấu trúc lớp cho thiên thể này.";
+            }
+
+            var sb = new StringBuilder();
+            sb.AppendLine("<b>CẤU TRÚC BÊN TRONG (từ ngoài vào trong)</b>");
+            for (var i = 0; i < data.InternalLayers.Count; i++)
+            {
+                var layer = data.InternalLayers[i];
+                var hex = ColorUtility.ToHtmlStringRGB(layer.color);
+                var percent = Mathf.RoundToInt(layer.outerRadiusRatio * 100f);
+                sb.Append($"<color=#{hex}>●</color> <b>{layer.name}</b> ({percent}% bán kính)");
+                if (!string.IsNullOrEmpty(layer.description))
+                {
+                    sb.Append($": {layer.description}");
+                }
+
+                if (i < data.InternalLayers.Count - 1) sb.AppendLine();
+            }
+
+            sb.Append("\n<color=#9FB4CC><i>Mẹo: vuốt ngang phía trên bảng để xoay mặt cắt 360°.</i></color>");
+            return sb.ToString();
         }
 
         private string ScaleNote(PlanetData data)
@@ -112,8 +203,8 @@ namespace SolarSystemAR.UI
             return scale.IsTrueToScale
                 ? $"\n<color=#22C3F0>Trong mô hình: đường kính {diameter} cm; cách Mặt Trời {distance} m " +
                   $"(1 AU = {scale.MetresPerAU.ToString("0.##", culture)} m, đúng tỉ lệ khoảng cách).</color>"
-                : $"\n<color=#22C3F0>Mô hình trong phòng: đường kính {diameter} cm; cách Mặt Trời {distance} m " +
-                  "(khoảng cách đã thu gọn, không đúng tỉ lệ).</color>";
+                : $"\n<color=#22C3F0>{scale.DisplayName}: đường kính {diameter} cm; cách Mặt Trời {distance} m " +
+                  "(khoảng cách đã thu gọn để xem trọn quỹ đạo).</color>";
         }
 
         private static string[] BuildFactValues(PlanetData data)
@@ -143,11 +234,21 @@ namespace SolarSystemAR.UI
             Button close,
             SolarSystemScale scaleSettings = null,
             Button guide = null,
-            Text funFact = null)
+            Text funFact = null,
+            Button cutaway = null,
+            Text cutawayLabel = null,
+            GameObject factsRoot = null,
+            GameObject layersRoot = null,
+            Text layersText = null)
         {
             scale = scaleSettings;
             funFactText = funFact;
             guideButton = guide;
+            cutawayButton = cutaway;
+            cutawayButtonLabel = cutawayLabel;
+            factsGridRoot = factsRoot;
+            layersLegendRoot = layersRoot;
+            layersLegendText = layersText;
             panelRoot = root;
             titleText = title;
             summaryText = summary;

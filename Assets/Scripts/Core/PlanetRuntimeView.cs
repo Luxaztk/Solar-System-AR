@@ -22,6 +22,7 @@ namespace SolarSystemAR.Core
 
         private static bool s_IsRotationPaused;
         private static float s_RotationSpeedMultiplier = 1f;
+        private static bool s_ShowAxisGuides = true;
 
         [SerializeField] private PlanetData data;
         [SerializeField] private Transform body;
@@ -31,6 +32,9 @@ namespace SolarSystemAR.Core
         [SerializeField] private bool applyScaleOnAwake = true;
 
         private float manualSpinResumeTime;
+        private PlanetAxisVisualizer axisVisualizer;
+        private PlanetCutawayView cutawayView;
+        private PlanetMoonSystem moonSystem;
 
         /// <summary>Tất cả thiên thể đang hiển thị, dùng cho chọn bằng chạm.</summary>
         public static IReadOnlyList<PlanetRuntimeView> Active => ActiveViews;
@@ -62,8 +66,23 @@ namespace SolarSystemAR.Core
 
         public static event Action RotationSettingsChanged;
 
+        /// <summary>Bật/tắt hiển thị trục tự quay và mũi tên hướng quay cho toàn hệ.</summary>
+        public static bool ShowAxisGuides
+        {
+            get => s_ShowAxisGuides;
+            set
+            {
+                if (s_ShowAxisGuides == value) return;
+                s_ShowAxisGuides = value;
+                GuidesVisibilityChanged?.Invoke();
+            }
+        }
+
+        public static event Action GuidesVisibilityChanged;
+
         public PlanetData Data => data;
         public Transform Body => body != null ? body : transform;
+        public bool IsCutaway => cutawayView != null && cutawayView.IsCutawayActive;
 
         /// <summary>Bán kính thế giới của quả cầu (mét).</summary>
         public float Radius => transform.lossyScale.x * 0.5f;
@@ -74,10 +93,76 @@ namespace SolarSystemAR.Core
             {
                 ApplyScale(scale, displayMultiplier);
             }
+
+            EnsureAxisVisualizer();
+            EnsureMoonSystem();
         }
 
-        private void OnEnable() => ActiveViews.Add(this);
-        private void OnDisable() => ActiveViews.Remove(this);
+        private void OnEnable()
+        {
+            ActiveViews.Add(this);
+            GuidesVisibilityChanged += RefreshAxisVisibility;
+            RefreshAxisVisibility();
+        }
+
+        private void OnDisable()
+        {
+            GuidesVisibilityChanged -= RefreshAxisVisibility;
+            ActiveViews.Remove(this);
+        }
+
+        /// <summary>Bật hoặc tắt chế độ Mặt cắt lớp cấu trúc bên trong của thiên thể này.</summary>
+        public void SetCutaway(bool active)
+        {
+            if (body == null) return;
+            if (cutawayView == null)
+            {
+                cutawayView = GetComponent<PlanetCutawayView>();
+                if (cutawayView == null)
+                {
+                    cutawayView = gameObject.AddComponent<PlanetCutawayView>();
+                }
+            }
+
+            cutawayView.SetCutaway(active, data, body);
+        }
+
+        private void EnsureAxisVisualizer()
+        {
+            if (body == null || body.parent == null || axisVisualizer != null) return;
+            axisVisualizer = GetComponent<PlanetAxisVisualizer>();
+            if (axisVisualizer == null)
+            {
+                axisVisualizer = gameObject.AddComponent<PlanetAxisVisualizer>();
+            }
+
+            axisVisualizer.Initialize(body.parent, data != null ? data.DisplayColor : Color.white);
+        }
+
+        private void EnsureMoonSystem()
+        {
+            if (data == null || data.IsStar || moonSystem != null) return;
+            moonSystem = GetComponent<PlanetMoonSystem>();
+            if (moonSystem == null)
+            {
+                moonSystem = gameObject.AddComponent<PlanetMoonSystem>();
+            }
+
+            moonSystem.Initialize(data);
+        }
+
+        private void RefreshAxisVisibility()
+        {
+            if (axisVisualizer != null)
+            {
+                axisVisualizer.SetVisible(s_ShowAxisGuides);
+            }
+
+            if (moonSystem != null)
+            {
+                moonSystem.SetOrbitLinesVisible(s_ShowAxisGuides);
+            }
+        }
 
         private void Update()
         {

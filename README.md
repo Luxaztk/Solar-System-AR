@@ -1,14 +1,15 @@
-# Solar System AR
+# Solar System at Scale — Solar System AR
 
-Ứng dụng Android dùng AR Foundation để đặt và khám phá mô hình Hệ Mặt Trời trong không gian thực.
+Ứng dụng AR Foundation dùng mô hình tỉ lệ khoảng cách để đặt và khám phá Hệ Mặt Trời trong không gian thực.
 
 ## Trạng thái hiện tại
 
 - Beta hiện tại: **v0.9.1**; pipeline RC: **v1.0.0-rc.1**.
 - Unity **6000.6.0f1**, AR Foundation/ARCore **6.7.1**, URP, IL2CPP/ARM64/OpenGLES3.
 - Package Android: `com.solarsystemar.app`, min SDK 29.
+- Android dùng ARCore; cấu hình iOS dùng ARKit, bundle `com.solarsystemar.app`, iOS 15 trở lên.
 - Scene phát hành `Assets/Scenes/ARPlacement.unity`: plane ngang, raycast, anchor/reset,
-  hai chế độ tỉ lệ, điều hướng, khám phá, quiz và chẩn đoán GPS.
+  ba chế độ tỉ lệ, điều hướng, khám phá, quiz/phản tư và chẩn đoán GPS.
 - EditMode test kiểm tra phép tính, dữ liệu và wiring scene. Tracking/GPS/UI trên thiết bị
   vẫn phải chạy theo `docs/qa/test-cases-T01-T10.md`.
 
@@ -18,6 +19,7 @@
 - Unity Editor `6000.6.0f1`
 - Android Build Support gồm SDK, NDK và OpenJDK
 - Thiết bị Android hỗ trợ ARCore, bật USB debugging
+- Để build iOS: macOS, Xcode và iPhone/iPad hỗ trợ ARKit; bản iOS vẫn phải nghiệm thu trên thiết bị thật
 - Git LFS
 
 ## Mở dự án lần đầu

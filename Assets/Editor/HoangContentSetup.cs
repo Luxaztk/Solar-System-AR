@@ -19,6 +19,7 @@ namespace SolarSystemAR.Editor
         private const string DataFolder = "Assets/Data/Planets";
         private const string ScaleAssetPath = "Assets/Data/SolarSystemScale.asset";
         private const string RoomScaleAssetPath = "Assets/Data/SolarSystemScale_Room.asset";
+        private const string TabletopScaleAssetPath = "Assets/Data/SolarSystemScale_Tabletop.asset";
         private const string TextureFolder = "Assets/Art/Textures/Planets";
         private const string MaterialFolder = "Assets/Art/Materials/Planets";
         private const string MeshFolder = "Assets/Art/Meshes";
@@ -92,11 +93,83 @@ namespace SolarSystemAR.Editor
             ["neptune"] = (-200f, 11.0f, "Có gió mạnh nhất Hệ Mặt Trời, có thể vượt 2.000 km/h."),
         };
 
+        /// <summary>Cấu trúc lớp bên trong cho chế độ Mặt cắt 3D của đủ 9 thiên thể.</summary>
+        private static PlanetLayerData Layer(string name, string desc, float ratio, string hex) => new()
+        {
+            name = name,
+            description = desc,
+            outerRadiusRatio = ratio,
+            color = ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white,
+        };
+
+        private static readonly Dictionary<string, PlanetLayerData[]> InternalLayersMap = new()
+        {
+            ["sun"] = new[]
+            {
+                Layer("Quang cầu", "Lớp bề mặt phát sáng (~5.500 °C)", 0.99f, "#FDB813"),
+                Layer("Vùng đối lưu", "Plasma nóng dâng lên và chìm xuống", 0.94f, "#F97316"),
+                Layer("Vùng bức xạ", "Truyền năng lượng bằng photon", 0.70f, "#FACC15"),
+                Layer("Lõi nhiệt hạch", "Phản ứng tổng hợp Hydro thành Heli (~15 triệu °C)", 0.25f, "#FEF9C3"),
+            },
+            ["mercury"] = new[]
+            {
+                Layer("Vỏ đá", "Vỏ silicat mỏng, nhiều hố va chạm", 0.99f, "#9CA3AF"),
+                Layer("Manti silicat", "Lớp đá mỏng bao quanh lõi lớn", 0.94f, "#B45309"),
+                Layer("Lõi sắt – niken", "Chiếm tới ~82% bán kính Sao Thủy", 0.82f, "#FDE047"),
+            },
+            ["venus"] = new[]
+            {
+                Layer("Vỏ bazan", "Bề mặt núi lửa và đồng bằng dung nham", 0.99f, "#D97706"),
+                Layer("Manti đá", "Lớp đá silicat nóng dày", 0.95f, "#C2410C"),
+                Layer("Lõi sắt – niken", "Lõi kim loại đặc ở trung tâm", 0.52f, "#FBBF24"),
+            },
+            ["earth"] = new[]
+            {
+                Layer("Vỏ Trái Đất", "Lục địa và đáy đại dương rắn", 0.99f, "#6B7280"),
+                Layer("Manti", "Đá silicat nóng, kiến tạo mảng", 0.95f, "#DC2626"),
+                Layer("Lõi ngoài lỏng", "Sắt – niken lỏng tạo từ trường", 0.55f, "#F59E0B"),
+                Layer("Lõi trong rắn", "Sắt – niken rắn dưới áp suất cực lớn", 0.20f, "#FEF08A"),
+            },
+            ["mars"] = new[]
+            {
+                Layer("Vỏ oxit sắt", "Bụi và đá giàu sắt tạo màu đỏ", 0.99f, "#B91C1C"),
+                Layer("Manti silicat", "Lớp đá dày không hoạt động kiến tạo", 0.94f, "#EA580C"),
+                Layer("Lõi sắt – lưu huỳnh", "Lõi kim loại một phần lỏng", 0.50f, "#FCD34D"),
+            },
+            ["jupiter"] = new[]
+            {
+                Layer("Khí quyển H₂/He", "Các dải mây amoniac và bão lớn", 0.99f, "#D8CA9D"),
+                Layer("Hydro lỏng", "Khí bị nén thành chất lỏng dày đặc", 0.92f, "#C08457"),
+                Layer("Hydro kim loại", "Dẫn điện, sinh ra từ trường cực mạnh", 0.78f, "#60A5FA"),
+                Layer("Lõi đặc", "Đá, kim loại và băng áp suất siêu cao", 0.18f, "#E5E7EB"),
+            },
+            ["saturn"] = new[]
+            {
+                Layer("Khí quyển H₂/He", "Tầng mây vàng nhạt và gió siêu thanh", 0.99f, "#EAD6A0"),
+                Layer("Hydro lỏng", "Tầng hydro và heli hóa lỏng", 0.90f, "#D4A373"),
+                Layer("Hydro kim loại", "Bao quanh lõi và sinh từ trường", 0.60f, "#93C5FD"),
+                Layer("Lõi đá – băng", "Lõi đặc nóng ở trung tâm", 0.22f, "#E5E7EB"),
+            },
+            ["uranus"] = new[]
+            {
+                Layer("Khí quyển CH₄/H₂", "Khí metan tạo sắc xanh ngọc", 0.99f, "#7DE3F4"),
+                Layer("Manti băng", "Hỗn hợp đặc nước, amoniac và metan", 0.80f, "#0284C7"),
+                Layer("Lõi đá", "Lõi đá silicat – sắt nhỏ", 0.22f, "#94A3B8"),
+            },
+            ["neptune"] = new[]
+            {
+                Layer("Khí quyển CH₄/H₂", "Tầng mây xanh thẫm, gió > 2.000 km/h", 0.99f, "#4169E1"),
+                Layer("Manti băng dày", "Nước, amoniac và metan nóng áp suất cao", 0.82f, "#1D4ED8"),
+                Layer("Lõi đá – silicat", "Lõi đá đặc tương đương cỡ Trái Đất", 0.25f, "#94A3B8"),
+            },
+        };
+
         public readonly struct Content
         {
-            public Content(PlanetData[] data, GameObject[] prefabs, SolarSystemScale scale, SolarSystemScale roomScale)
+            public Content(PlanetData[] data, GameObject[] prefabs, SolarSystemScale scale,
+                SolarSystemScale roomScale, SolarSystemScale tabletopScale)
             {
-                Data = data; Prefabs = prefabs; Scale = scale; RoomScale = roomScale;
+                Data = data; Prefabs = prefabs; Scale = scale; RoomScale = roomScale; TabletopScale = tabletopScale;
             }
 
             /// <summary>9 thiên thể, Mặt Trời ở vị trí 0.</summary>
@@ -105,8 +178,10 @@ namespace SolarSystemAR.Editor
             public GameObject[] Prefabs { get; }
             /// <summary>Thang "Đi bộ ngoài trời" 1 m/AU (đúng tỉ lệ khoảng cách).</summary>
             public SolarSystemScale Scale { get; }
-            /// <summary>Thang "Trong phòng" nén √AU (mặc định khi mở app).</summary>
+            /// <summary>Thang "Trong phòng" nén √AU (~5,5 m, nâng 1 m, quỹ đạo chậm).</summary>
             public SolarSystemScale RoomScale { get; }
+            /// <summary>Thang "Mặt bàn" Tabletop AR (~0,93 m, nâng 20 cm, 8 quỹ đạo quay).</summary>
+            public SolarSystemScale TabletopScale { get; }
         }
 
         [MenuItem("Solar System AR/Generate Hoang Content (Data, Prefabs, Demo Scene)")]
@@ -127,10 +202,11 @@ namespace SolarSystemAR.Editor
             EnsureFolders();
             var scale = CreateScaleAsset();
             var roomScale = CreateRoomScaleAsset();
+            var tabletopScale = CreateTabletopScaleAsset();
             var data = CreatePlanetData();
             var prefabs = CreatePrefabs(data, scale);
             AssetDatabase.SaveAssets();
-            return new Content(data, prefabs, scale, roomScale);
+            return new Content(data, prefabs, scale, roomScale, tabletopScale);
         }
 
         /// <summary>Nạp nội dung có sẵn; nếu thiếu thì sinh mới.</summary>
@@ -138,19 +214,23 @@ namespace SolarSystemAR.Editor
         {
             var scale = AssetDatabase.LoadAssetAtPath<SolarSystemScale>(ScaleAssetPath);
             var roomScale = AssetDatabase.LoadAssetAtPath<SolarSystemScale>(RoomScaleAssetPath);
+            var tabletopScale = AssetDatabase.LoadAssetAtPath<SolarSystemScale>(TabletopScaleAssetPath);
             var data = new PlanetData[Definitions.Length];
             var prefabs = new GameObject[Definitions.Length];
             for (var i = 0; i < Definitions.Length; i++)
             {
                 data[i] = AssetDatabase.LoadAssetAtPath<PlanetData>($"{DataFolder}/{Definitions[i].Id}.asset");
                 prefabs[i] = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{Definitions[i].Id}.prefab");
-                if (data[i] == null || prefabs[i] == null || prefabs[i].GetComponent<PlanetRuntimeView>() == null)
+                if (data[i] == null || prefabs[i] == null || prefabs[i].GetComponent<PlanetRuntimeView>() == null ||
+                    data[i].InternalLayers == null || data[i].InternalLayers.Count == 0)
                 {
                     return GenerateContent();
                 }
             }
 
-            return scale == null || roomScale == null ? GenerateContent() : new Content(data, prefabs, scale, roomScale);
+            return scale == null || roomScale == null || tabletopScale == null
+                ? GenerateContent()
+                : new Content(data, prefabs, scale, roomScale, tabletopScale);
         }
 
         private static void EnsureFolders()
@@ -187,16 +267,18 @@ namespace SolarSystemAR.Editor
                 AssetDatabase.CreateAsset(scale, ScaleAssetPath);
             }
 
-            // Đúng tỉ lệ khoảng cách: Sao Hải Vương 30 m; hành tinh từ 4 m (Sao Mộc) có anchor riêng.
-            scale.ConfigureMode("Ngoài trời · đúng tỉ lệ (~30 m)", SolarDistanceMode.Linear, 0.15f, 0.6f, 4f);
+            // Đúng tỉ lệ khoảng cách: Sao Hải Vương 30 m; nâng 1 m; hành tinh từ 4 m (Sao Mộc) có anchor riêng.
+            scale.ConfigureMode("Ngoài trời · đúng tỉ lệ (~30 m)", SolarDistanceMode.Linear, 0.15f, 0.6f, 4f,
+                elevationMetres: 1f, orbitalMotion: false, orbitSpeed: 0f);
             EditorUtility.SetDirty(scale);
             return scale;
         }
 
         /// <summary>
-        /// Thang "Trong phòng": khoảng cách = √AU × 0,5 m → Sao Thủy 0,31 m, Trái Đất 0,5 m,
-        /// Sao Mộc 1,14 m, Sao Hải Vương 2,74 m (vòng quỹ đạo Ø ~5,5 m). Mặt Trời 0,3 m,
-        /// Trái Đất 6 cm, Sao Mộc ~20 cm. Không tạo anchor riêng để cả hệ quay được quanh Mặt Trời.
+        /// Thang "Trong phòng" (bán kính 5,5 m, phóng đại đồng bộ 5,5/3,0 ≈ 1,833× từ bản 3 m):
+        /// - Kích thước hành tinh: D_i = 5,5 cm × √(D_i_real / D_Mercury_real) (Trái Đất ≈ 8,89 cm; Mặt Trời = 55 cm).
+        /// - Quỹ đạo: R_i = 0,458 + 5,042 × (√r_i − √r_Mercury) / (√r_Neptune − √r_Mercury) → Sao Thủy 0,458 m, Sao Hải Vương 5,50 m.
+        /// Nâng 1 m so với mặt phẳng, hành tinh chuyển động quỹ đạo rất chậm (0,6×) để dễ chạm.
         /// </summary>
         private static SolarSystemScale CreateRoomScaleAsset()
         {
@@ -207,8 +289,36 @@ namespace SolarSystemAR.Editor
                 AssetDatabase.CreateAsset(scale, RoomScaleAssetPath);
             }
 
-            scale.ConfigureMode("Trong phòng · thu gọn (~3 m)", SolarDistanceMode.SqrtCompressed, 0.05f, 0.25f, 1000f);
-            scale.Configure(0.5f, 0.06f, 0.3f, 0.04f, 0.5f);
+            const float scaleFactor = 5.5f / 3f;
+            const float mercuryRadiusKm = 2439.7f;
+            var mercuryDiameter = 0.03f * scaleFactor;
+            var earthDiameter = mercuryDiameter * Mathf.Sqrt(PlanetData.EarthMeanRadiusKm / mercuryRadiusKm);
+            var sunDiameter = 0.30f * scaleFactor;
+            scale.ConfigureNormalizedOrbitRange(0.25f * scaleFactor, 5.5f);
+            scale.ConfigureMode("Trong phòng · quỹ đạo 5,5 m", SolarDistanceMode.NormalizedSqrt, 0.08f, 0.35f, 1000f,
+                elevationMetres: 1f, orbitalMotion: true, orbitSpeed: 0.6f);
+            scale.Configure(1f, earthDiameter, sunDiameter, mercuryDiameter, 0.5f);
+            EditorUtility.SetDirty(scale);
+            return scale;
+        }
+
+        /// <summary>
+        /// Thang "Mặt bàn" (Tabletop AR kiểu SolAR System): khoảng cách = √AU × 0,085 m →
+        /// Sao Thủy 5,3 cm, Trái Đất 8,5 cm, Sao Hải Vương 46,6 cm (Ø ~0,93 m, đặt gọn trên bàn học),
+        /// nâng 20 cm phía trên mặt bàn, 8 hành tinh quay chậm quanh Mặt Trời.
+        /// </summary>
+        private static SolarSystemScale CreateTabletopScaleAsset()
+        {
+            var scale = AssetDatabase.LoadAssetAtPath<SolarSystemScale>(TabletopScaleAssetPath);
+            if (scale == null)
+            {
+                scale = ScriptableObject.CreateInstance<SolarSystemScale>();
+                AssetDatabase.CreateAsset(scale, TabletopScaleAssetPath);
+            }
+
+            scale.ConfigureMode("Mặt bàn · Tabletop AR (~1 m)", SolarDistanceMode.SqrtCompressed, 0.03f, 0.12f, 1000f,
+                elevationMetres: 0.20f, orbitalMotion: true, orbitSpeed: 1f);
+            scale.Configure(0.085f, 0.022f, 0.08f, 0.015f, 0.45f);
             EditorUtility.SetDirty(scale);
             return scale;
         }
@@ -232,6 +342,11 @@ namespace SolarSystemAR.Editor
                 if (ExtraFacts.TryGetValue(d.Id, out var extra))
                 {
                     asset.ConfigureExtraFacts(extra.TempC, extra.Gravity, extra.Fact);
+                }
+
+                if (InternalLayersMap.TryGetValue(d.Id, out var layers))
+                {
+                    asset.ConfigureInternalLayers(layers);
                 }
 
                 EditorUtility.SetDirty(asset);

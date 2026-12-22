@@ -7,7 +7,7 @@ Phụ trách: Chử Văn Lộc · Phiên bản tài liệu: 18/12/2026 · Áp d�
 ```text
 ARSession / XROrigin
 ├─ ApplicationManager
-│  ├─ theo dõi trạng thái ARCore
+│  ├─ theo dõi trạng thái ARCore / ARKit qua AR Foundation
 │  └─ chọn camera FPS phù hợp
 ├─ ARPlacementManager
 │  ├─ raycast mặt phẳng ngang
@@ -92,5 +92,6 @@ Không gắn tag `v1.0` nếu thiếu một trong các điều kiện:
 
 - Plane detection, depth occlusion, camera FPS và GPS phụ thuộc khả năng thiết bị/ARCore.
 - EditMode test không chứng minh tracking, quyền Android, UI notch hoặc hành vi ngoài trời.
+- Android dùng ARCore 6.7.1; iOS dùng ARKit 6.7.1, iOS 15+, bundle `com.solarsystemar.app`. Cấu hình Editor trên Windows không thay thế build Xcode, ký ứng dụng và nghiệm thu trên iPhone thật theo `docs/qa/ios-device-test-plan.md`.
 - Chế độ trong phòng nén khoảng cách, không đúng tỉ lệ tương đối.
 - Chế độ ngoài trời cần tuyến an toàn khoảng 32 m và người hỗ trợ quan sát.

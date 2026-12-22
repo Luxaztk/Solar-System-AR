@@ -1,3 +1,4 @@
+using SolarSystemAR.AR;
 using SolarSystemAR.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,10 +6,11 @@ using UnityEngine.UI;
 namespace SolarSystemAR.UI
 {
     /// <summary>
-    /// Điều khiển cơ chế tự quay của hệ hành tinh:
+    /// Điều khiển cơ chế tự quay, quỹ đạo, trục/hướng quay và mặt cắt của hệ hành tinh:
     /// 1) Nút trên HUD chuyển chế độ tốc độ (1× → 2× → 0.5× → Dừng quay).
-    /// 2) Khi đang mở <see cref="PlanetInfoPanel"/>, cho phép vuốt ngang ngoài vùng UI
-    ///    để xoay thủ công thiên thể đang xem và tự tiếp tục quay sau khi thả tay.
+    /// 2) Nút trên HUD bật/tắt trục quay, hướng quay và vòng quỹ đạo.
+    /// 3) Khi mở <see cref="PlanetInfoPanel"/>, tự tạm dừng quỹ đạo để dễ quan sát,
+    ///    bật/tắt Mặt cắt lớp 3D và cho phép vuốt ngang xoay tay 360°.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlanetRotationController : MonoBehaviour
@@ -18,6 +20,9 @@ namespace SolarSystemAR.UI
 
         [SerializeField] private Button rotationButton;
         [SerializeField] private Text rotationButtonLabel;
+        [SerializeField] private Button guidesButton;
+        [SerializeField] private Text guidesButtonLabel;
+        [SerializeField] private SolarSystemManager solarSystem;
         [SerializeField] private PlanetPreviewSelector selector;
         [SerializeField] private PlanetInfoPanel infoPanel;
         [Tooltip("Độ xoay (độ) cho mỗi pixel vuốt ngang.")]
@@ -34,6 +39,11 @@ namespace SolarSystemAR.UI
             {
                 rotationButton.onClick.AddListener(CyclePreset);
             }
+
+            if (guidesButton != null)
+            {
+                guidesButton.onClick.AddListener(ToggleGuides);
+            }
         }
 
         private void OnEnable()
@@ -43,8 +53,15 @@ namespace SolarSystemAR.UI
                 selector.Selected += HandlePlanetSelected;
             }
 
+            if (infoPanel != null)
+            {
+                infoPanel.CutawayToggled += HandleCutawayToggled;
+            }
+
             PlanetRuntimeView.RotationSettingsChanged += RefreshButtonLabel;
+            PlanetRuntimeView.GuidesVisibilityChanged += RefreshGuidesLabel;
             ApplyPreset(presetIndex);
+            RefreshGuidesLabel();
         }
 
         private void OnDisable()
@@ -54,13 +71,32 @@ namespace SolarSystemAR.UI
                 selector.Selected -= HandlePlanetSelected;
             }
 
+            if (infoPanel != null)
+            {
+                infoPanel.CutawayToggled -= HandleCutawayToggled;
+            }
+
             PlanetRuntimeView.RotationSettingsChanged -= RefreshButtonLabel;
+            PlanetRuntimeView.GuidesVisibilityChanged -= RefreshGuidesLabel;
+            ClearActiveCutaway();
             isDraggingPlanet = false;
+            if (solarSystem != null) solarSystem.IsOrbitPausedForInspection = false;
         }
 
         private void Update()
         {
-            HandleInspectDrag();
+            var isPanelOpen = infoPanel != null && infoPanel.gameObject.activeSelf;
+            if (solarSystem != null)
+            {
+                solarSystem.IsOrbitPausedForInspection = isPanelOpen;
+            }
+
+            if (!isPanelOpen && inspectedBody != null && inspectedBody.IsCutaway)
+            {
+                inspectedBody.SetCutaway(false);
+            }
+
+            HandleInspectDrag(isPanelOpen);
         }
 
         /// <summary>Chuyển tuần tự qua các mức 1× → 2× → 0.5× → Dừng quay.</summary>
@@ -68,6 +104,19 @@ namespace SolarSystemAR.UI
         {
             presetIndex = (presetIndex + 1) % SpeedPresets.Length;
             ApplyPreset(presetIndex);
+        }
+
+        /// <summary>Bật/tắt hiển thị trục tự quay, mũi tên hướng quay và vòng quỹ đạo.</summary>
+        public void ToggleGuides()
+        {
+            var next = !PlanetRuntimeView.ShowAxisGuides;
+            PlanetRuntimeView.ShowAxisGuides = next;
+            if (solarSystem != null)
+            {
+                solarSystem.ShowOrbits = next;
+            }
+
+            RefreshGuidesLabel();
         }
 
         private void ApplyPreset(int index)
@@ -90,15 +139,42 @@ namespace SolarSystemAR.UI
                 : PresetLabels[presetIndex];
         }
 
+        private void RefreshGuidesLabel()
+        {
+            if (guidesButtonLabel == null) return;
+            guidesButtonLabel.text = PlanetRuntimeView.ShowAxisGuides ? "TRỤC: BẬT" : "TRỤC: TẮT";
+        }
+
         private void HandlePlanetSelected(PlanetRuntimeView body)
         {
+            if (inspectedBody != null && inspectedBody != body && inspectedBody.IsCutaway)
+            {
+                inspectedBody.SetCutaway(false);
+            }
+
             inspectedBody = body;
             isDraggingPlanet = false;
         }
 
-        private void HandleInspectDrag()
+        private void HandleCutawayToggled(bool active)
         {
-            if (inspectedBody == null || infoPanel == null || !infoPanel.gameObject.activeSelf)
+            if (inspectedBody != null)
+            {
+                inspectedBody.SetCutaway(active);
+            }
+        }
+
+        private void ClearActiveCutaway()
+        {
+            if (inspectedBody != null && inspectedBody.IsCutaway)
+            {
+                inspectedBody.SetCutaway(false);
+            }
+        }
+
+        private void HandleInspectDrag(bool isPanelOpen)
+        {
+            if (!isPanelOpen || inspectedBody == null)
             {
                 isDraggingPlanet = false;
                 return;
@@ -123,10 +199,14 @@ namespace SolarSystemAR.UI
         }
 
 #if UNITY_EDITOR
-        public void Configure(Button button, Text label, PlanetPreviewSelector planetSelector, PlanetInfoPanel panel)
+        public void Configure(Button button, Text label, PlanetPreviewSelector planetSelector, PlanetInfoPanel panel,
+            SolarSystemManager system = null, Button guides = null, Text guidesLabel = null)
         {
             rotationButton = button;
             rotationButtonLabel = label;
+            guidesButton = guides;
+            guidesButtonLabel = guidesLabel;
+            solarSystem = system;
             selector = planetSelector;
             infoPanel = panel;
         }

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 6333415985857195465}
   - component: {fileID: 3348997891010938593}
   - component: {fileID: 9127285572340558311}
+  - component: {fileID: 8586827824719676196}
   m_Layer: 0
   m_Name: ARPlaneVisualizer
   m_TagString: Untagged
@@ -240,3 +241,16 @@ LineRenderer:
   m_UseWorldSpace: 0
   m_Loop: 1
   m_ApplyActiveColorSpace: 1
+--- !u!114 &8586827824719676196
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7064894921042283887}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f9ab84e3558b0342865cff2d68b703c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SolarSystemAR.AR.ARPlaneVisualOffset
+  elevationMetres: 0.01

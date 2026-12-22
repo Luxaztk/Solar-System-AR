@@ -15,6 +15,8 @@ MonoBehaviour:
   displayName: "Ngo\xE0i tr\u1EDDi \xB7 \u0111\xFAng t\u1EC9 l\u1EC7 (~30 m)"
   distanceMode: 0
   metresPerAU: 1
+  minOrbitRadiusMetres: 0.25
+  maxOrbitRadiusMetres: 3
   earthDiameterMetres: 0.08
   minimumPlanetDiameterMetres: 0.05
   planetSizeCurveExponent: 0.65
@@ -22,3 +24,6 @@ MonoBehaviour:
   arrivalRadiusMinMetres: 0.15
   arrivalRadiusMaxMetres: 0.6
   individualAnchorMinMetres: 4
+  elevationAbovePlaneMetres: 1
+  enableOrbitalMotion: 0
+  orbitSpeedMultiplier: 0

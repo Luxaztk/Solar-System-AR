@@ -27,3 +27,20 @@ MonoBehaviour:
   surfaceGravity: 9.8
   funFact: "H\xE0nh tinh duy nh\u1EA5t \u0111\xE3 bi\u1EBFt c\xF3 n\u01B0\u1EDBc l\u1ECFng tr\xEAn b\u1EC1 m\u1EB7t; kho\u1EA3ng 71% b\u1EC1 m\u1EB7t l\xE0 \u0111\u1EA1i d\u01B0\u01A1ng."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  internalLayers:
+  - name: "V\u1ECF Tr\xE1i \u0110\u1EA5t"
+    description: "L\u1EE5c \u0111\u1ECBa v\xE0 \u0111\xE1y \u0111\u1EA1i d\u01B0\u01A1ng r\u1EAFn"
+    outerRadiusRatio: 0.99
+    color: {r: 0.41960785, g: 0.44705883, b: 0.5019608, a: 1}
+  - name: Manti
+    description: "\u0110\xE1 silicat n\xF3ng, ki\u1EBFn t\u1EA1o m\u1EA3ng"
+    outerRadiusRatio: 0.95
+    color: {r: 0.8627451, g: 0.14901961, b: 0.14901961, a: 1}
+  - name: "L\xF5i ngo\xE0i l\u1ECFng"
+    description: "S\u1EAFt \u2013 niken l\u1ECFng t\u1EA1o t\u1EEB tr\u01B0\u1EDDng"
+    outerRadiusRatio: 0.55
+    color: {r: 0.9607843, g: 0.61960787, b: 0.043137256, a: 1}
+  - name: "L\xF5i trong r\u1EAFn"
+    description: "S\u1EAFt \u2013 niken r\u1EAFn d\u01B0\u1EDBi \xE1p su\u1EA5t c\u1EF1c l\u1EDBn"
+    outerRadiusRatio: 0.2
+    color: {r: 0.99607843, g: 0.9411765, b: 0.5411765, a: 1}

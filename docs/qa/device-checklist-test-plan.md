@@ -9,7 +9,7 @@ Phụ trách: Lê Anh Đức · Cập nhật kỹ thuật: 18/12/2026 · Áp d�
 
 | Hạng mục | Yêu cầu tối thiểu | Máy 1 (`3c6e9baa`) | Máy 2 (nếu có) |
 |---|---|---|---|
-| Model / Android | Android 8.0 (API 26) trở lên | Đã cài được v0.3 (theo `checklist.md`). Điền model + Android: ……… | ……… |
+| Model / Android | Android 10 (API 29) trở lên, khớp `AndroidMinSdkVersion` hiện tại | Đã cài được v0.3 (theo `checklist.md`). Điền model + Android: ……… | ……… |
 | Hỗ trợ ARCore | Có tên trong danh sách thiết bị ARCore của Google; cài "Google Play Services for AR" | ……… | ……… |
 | GPU / API đồ họa | OpenGLES3 (project chỉ build OpenGLES3) | ……… | ……… |
 | Camera sau | Lấy nét tự động, không bị nứt kính | ……… | ……… |

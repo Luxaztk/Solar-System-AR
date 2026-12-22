@@ -27,3 +27,16 @@ MonoBehaviour:
   surfaceGravity: 11
   funFact: "C\xF3 gi\xF3 m\u1EA1nh nh\u1EA5t H\u1EC7 M\u1EB7t Tr\u1EDDi, c\xF3 th\u1EC3 v\u01B0\u1EE3t 2.000 km/h."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  internalLayers:
+  - name: "Kh\xED quy\u1EC3n CH\u2084/H\u2082"
+    description: "T\u1EA7ng m\xE2y xanh th\u1EABm, gi\xF3 > 2.000 km/h"
+    outerRadiusRatio: 0.99
+    color: {r: 0.25490198, g: 0.4117647, b: 0.88235295, a: 1}
+  - name: "Manti b\u0103ng d\xE0y"
+    description: "N\u01B0\u1EDBc, amoniac v\xE0 metan n\xF3ng \xE1p su\u1EA5t cao"
+    outerRadiusRatio: 0.82
+    color: {r: 0.11372549, g: 0.30588236, b: 0.84705883, a: 1}
+  - name: "L\xF5i \u0111\xE1 \u2013 silicat"
+    description: "L\xF5i \u0111\xE1 \u0111\u1EB7c t\u01B0\u01A1ng \u0111\u01B0\u01A1ng c\u1EE1 Tr\xE1i \u0110\u1EA5t"
+    outerRadiusRatio: 0.25
+    color: {r: 0.5803922, g: 0.6392157, b: 0.72156864, a: 1}

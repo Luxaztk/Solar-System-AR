@@ -1,6 +1,6 @@
 # Bug list (W3-D3, cập nhật tới v1.0.0-rc.1)
 
-Cập nhật: 16/12/2026 · Nguồn: rà soát mã + chạy Unity Editor (batchmode) + EditMode test. **Chưa có lỗi nào được ghi từ thiết bị thật trong file này**; khi test trên máy, thêm dòng mới theo mẫu ở cuối.
+Cập nhật: 20/12/2026 · Nguồn: rà soát mã + chạy Unity Editor (batchmode) + EditMode test. **Chưa có lỗi nào được ghi từ thiết bị thật trong file này**; khi test trên máy, thêm dòng mới theo mẫu ở cuối.
 
 Mức độ: **S1** chặn MVP / crash · **S2** sai chức năng MVP · **S3** sai hiển thị, có cách tránh · **S4** góp ý.
 Trạng thái: Mới → Đang sửa → Đã sửa (chờ xác minh trên máy) → Đóng.
@@ -16,6 +16,8 @@ Trạng thái: Mới → Đang sửa → Đã sửa (chờ xác minh trên máy)
 | B07 | S3 | Máy có tai thỏ / lỗ camera / thanh cử chỉ có thể che nút góc trên và Info Panel | Rà soát bố cục | v0.4 | Hoàng | Đã sửa bằng `SafeAreaFitter` – **cần kiểm tra trên máy có notch** |
 | B08 | S4 | Màn hướng dẫn thiếu lưu ý an toàn khi đi bộ (luồng sử dụng bước 1 ở đặc tả 01) | Đối chiếu đặc tả | v0.4 | Hoàng | Đã sửa (dòng "An toàn" trên màn hướng dẫn) |
 | B09 | S4 | Ký tự "↻" ở nút "ĐỔI ↻" có thể không có trong font LegacyRuntime → hiện ô vuông | Rà soát font | v0.4 | Lộc | **Mở** – xem trên máy thật; nếu lỗi thì đổi thành "ĐỔI" |
+| B10 | S3 | Khi ARCore chưa đủ feature points, hướng dẫn quét quá chung chung và code có thể coi plane chưa tracking là đã sẵn sàng | Log thiết bị cũ + rà soát `ARPlacementManager` | v1.0.0-rc.1 | Lộc | Đã sửa: chỉ nhận plane ngang hướng lên đang tracking, lọc fallback mặt nghiêng/tường và hướng dẫn theo thời gian – chờ T02 trên máy |
+| B11 | S3 | Lưới plane bị Environment Depth che tại chính mặt đường, tạo cảm giác plane chìm dưới bê tông | Screenshot thiết bị 20/12 (`docs/qa/device-evidence/`) | v0.9.1 dev | Lộc | Đã sửa: tắt Environment Depth lúc quét/đặt, bật lại sau khi đặt Mặt Trời – chờ chụp lại T02 |
 
 ## Mẫu ghi lỗi mới (theo trang 03 Notion)
 

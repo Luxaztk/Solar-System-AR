@@ -5,10 +5,14 @@ using SolarSystemAR.AR;
 using SolarSystemAR.Core;
 using SolarSystemAR.UI;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine.XR.Management;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
@@ -150,16 +154,16 @@ namespace SolarSystemAR.Editor.Tests
         {
             Assert.IsNotNull(Room, "Thiếu thang Trong phòng.");
             Assert.IsFalse(Room.IsTrueToScale);
-            Assert.AreEqual(SolarDistanceMode.SqrtCompressed, Room.DistanceMode);
+            Assert.AreEqual(SolarDistanceMode.NormalizedSqrt, Room.DistanceMode);
             Assert.IsTrue(Walk.IsTrueToScale);
             Assert.AreEqual(SolarDistanceMode.Linear, Walk.DistanceMode);
         }
 
         [Test]
-        public void Room_WholeSystemFitsInARoom()
+        public void Room_UsesConfiguredFivePointFiveMetreOrbit()
         {
-            Assert.LessOrEqual(Room.DistanceMetres(Load("neptune")), 3f, "Sao Hải Vương phải trong ~3 m.");
-            Assert.AreEqual(0.5f, Room.DistanceMetres(Load("earth")), 1e-4f);
+            Assert.AreEqual(5.5f, Room.DistanceMetres(Load("neptune")), 1e-4f);
+            Assert.That(Room.DistanceMetres(Load("earth")), Is.InRange(0.8f, 0.9f));
             var previous = 0f;
             foreach (var id in Planets)
             {
@@ -320,6 +324,27 @@ namespace SolarSystemAR.Editor.Tests
         }
     }
 
+    public sealed class PlaneDetectionGuidanceTests
+    {
+        [Test]
+        public void HorizontalSurfaceFilter_AcceptsFloorAndRejectsWallOrCeiling()
+        {
+            Assert.IsTrue(ARPlacementManager.IsHorizontalSurface(Vector3.up));
+            Assert.IsTrue(ARPlacementManager.IsHorizontalSurface(new Vector3(0.2f, 1f, 0.1f)));
+            Assert.IsFalse(ARPlacementManager.IsHorizontalSurface(Vector3.forward));
+            Assert.IsFalse(ARPlacementManager.IsHorizontalSurface(Vector3.down));
+            Assert.IsFalse(ARPlacementManager.IsHorizontalSurface(Vector3.zero));
+        }
+
+        [Test]
+        public void ScanGuidance_ProgressesFromMotionToEnvironmentHints()
+        {
+            StringAssert.Contains("Hướng camera xuống", ARPlacementManager.GetScanGuidance(0f));
+            StringAssert.Contains("0,5–1,5 m", ARPlacementManager.GetScanGuidance(6f));
+            StringAssert.Contains("bề mặt có hoa văn", ARPlacementManager.GetScanGuidance(15f));
+        }
+    }
+
     public sealed class DistanceTrackerTests
     {
         private static List<Vector3> PlanetPositions(float metresPerAu = 1f)
@@ -428,6 +453,102 @@ namespace SolarSystemAR.Editor.Tests
                 Assert.IsFalse(string.IsNullOrWhiteSpace(q.explanation), q.prompt);
             }
         }
+
+        [Test]
+        public void Quiz_AfterLastQuestion_RestartsFromBeginning()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/quiz.vi.json");
+            var data = JsonUtility.FromJson<Collection>(asset.text);
+            var root = new GameObject("Quiz restart test");
+            root.SetActive(false);
+
+            try
+            {
+                var controller = root.AddComponent<QuizController>();
+                var question = CreateText("Question", root.transform);
+                var feedback = CreateText("Feedback", root.transform);
+                var counter = CreateText("Counter", root.transform);
+                var buttons = new[]
+                {
+                    CreateButton("Option 1", root.transform),
+                    CreateButton("Option 2", root.transform),
+                    CreateButton("Option 3", root.transform),
+                };
+                var next = CreateButton("Next", root.transform);
+
+                controller.Configure(asset, question, feedback, counter, buttons, next, null, Color.gray);
+                root.SetActive(true);
+                controller.RestartQuiz();
+
+                var nextMethod = typeof(QuizController).GetMethod(
+                    "Next", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(nextMethod);
+
+                for (var i = 0; i < data.questions.Length; i++)
+                {
+                    controller.Choose(data.questions[i].correctIndex);
+                    if (i < data.questions.Length - 1)
+                    {
+                        nextMethod.Invoke(controller, null);
+                    }
+                }
+
+                Assert.AreEqual("LÀM LẠI TỪ ĐẦU", next.GetComponentInChildren<Text>().text);
+                StringAssert.Contains("PHẢN TƯ VỀ TỈ LỆ", feedback.text);
+                nextMethod.Invoke(controller, null);
+
+                Assert.AreEqual(data.questions[0].prompt, question.text);
+                Assert.AreEqual($"Câu 1/{data.questions.Length}  ·  Đúng 0", counter.text);
+                Assert.AreEqual(string.Empty, feedback.text);
+                Assert.IsFalse(next.gameObject.activeSelf);
+                foreach (var button in buttons)
+                {
+                    Assert.IsTrue(button.interactable);
+                    Assert.AreEqual(Color.gray, ((Image)button.targetGraphic).color);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static Text CreateText(string name, Transform parent)
+        {
+            var gameObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            gameObject.transform.SetParent(parent, false);
+            return gameObject.GetComponent<Text>();
+        }
+
+        private static Button CreateButton(string name, Transform parent)
+        {
+            var gameObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            gameObject.transform.SetParent(parent, false);
+            var button = gameObject.GetComponent<Button>();
+            button.targetGraphic = gameObject.GetComponent<Image>();
+            CreateText("Label", gameObject.transform);
+            return button;
+        }
+    }
+
+    public sealed class PlatformConfigurationTests
+    {
+        [Test]
+        public void Ios_HasArKitLoaderAndRequiredPrivacySettings()
+        {
+            var settings = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.iOS);
+            Assert.IsNotNull(settings, "Thiếu XR settings cho iOS.");
+            Assert.IsNotNull(settings.Manager, "Thiếu XR manager cho iOS.");
+            Assert.IsTrue(System.Linq.Enumerable.Any(settings.Manager.activeLoaders,
+                loader => loader != null && loader.GetType().FullName == "UnityEngine.XR.ARKit.ARKitLoader"),
+                "ARKit loader chưa được bật cho iOS.");
+            Assert.AreEqual("com.solarsystemar.app", PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS));
+            Assert.AreEqual("Solar System at Scale", PlayerSettings.productName);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(PlayerSettings.iOS.cameraUsageDescription));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(PlayerSettings.iOS.locationUsageDescription));
+            StringAssert.Contains("iOSRequireARKit: 1",
+                System.IO.File.ReadAllText("ProjectSettings/ProjectSettings.asset"));
+        }
     }
 
     public sealed class ArPlacementSceneTests
@@ -527,6 +648,11 @@ namespace SolarSystemAR.Editor.Tests
             var occlusion = Find<AROcclusionManager>();
             Assert.IsNotNull(occlusion, "Thiếu AROcclusionManager trên camera.");
             Assert.AreEqual(EnvironmentDepthMode.Fastest, occlusion.requestedEnvironmentDepthMode);
+            var placement = Find<ARPlacementManager>();
+            AssertReference(placement, "m_OcclusionManager");
+            var depthMode = new SerializedObject(placement).FindProperty("m_DepthModeAfterPlacement");
+            Assert.IsNotNull(depthMode);
+            Assert.AreEqual((int)EnvironmentDepthMode.Fastest, depthMode.intValue);
         }
 
         [Test]

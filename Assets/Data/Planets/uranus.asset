@@ -27,3 +27,16 @@ MonoBehaviour:
   surfaceGravity: 8.7
   funFact: "Tr\u1EE5c nghi\xEAng kho\u1EA3ng 98\xB0: m\u1ED7i c\u1EF1c l\u1EA7n l\u01B0\u1EE3t c\xF3 kho\u1EA3ng 42 n\u0103m ban ng\xE0y r\u1ED3i 42 n\u0103m ban \u0111\xEAm."
   sourceUrl: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+  internalLayers:
+  - name: "Kh\xED quy\u1EC3n CH\u2084/H\u2082"
+    description: "Kh\xED metan t\u1EA1o s\u1EAFc xanh ng\u1ECDc"
+    outerRadiusRatio: 0.99
+    color: {r: 0.49019608, g: 0.8901961, b: 0.95686275, a: 1}
+  - name: "Manti b\u0103ng"
+    description: "H\u1ED7n h\u1EE3p \u0111\u1EB7c n\u01B0\u1EDBc, amoniac v\xE0 metan"
+    outerRadiusRatio: 0.8
+    color: {r: 0.007843138, g: 0.5176471, b: 0.78039217, a: 1}
+  - name: "L\xF5i \u0111\xE1"
+    description: "L\xF5i \u0111\xE1 silicat \u2013 s\u1EAFt nh\u1ECF"
+    outerRadiusRatio: 0.22
+    color: {r: 0.5803922, g: 0.6392157, b: 0.72156864, a: 1}

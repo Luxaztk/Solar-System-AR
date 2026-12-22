@@ -87,9 +87,9 @@ Cập nhật gần nhất: **16/12/2026**
 | [ ] | Kiểm thử và đánh giá tính năng mở rộng | Lê Anh Đức | Đang làm | 18/12/2026 | Bổ sung | Quyết định giữ / bỏ đã có: `docs/qa/optional-features-evaluation.md`. **Còn:** kết quả test trên máy. |
 | [ ] | Nghiệm thu đóng băng MVP | Lê Anh Đức | Đang làm | 18/12/2026 | MVP | Biên bản + 8 giới hạn kỹ thuật: `docs/qa/qa-v0.9-freeze.md`. **Còn:** kết quả máy thật + chữ ký 3 thành viên. |
 | [x] | Tinh chỉnh UX và mô hình cho beta | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | MVP | UI v0.9 trong `SolarUiKit` (SafeAreaFitter, DẪN ĐƯỜNG, hướng dẫn an toàn); prefab giữ thang v0.4 đã chốt. |
-| [x] | Quiz và bộ đếm khám phá nếu đủ thời gian | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `QuizController` + 8 câu (`Assets/Data/quiz.vi.json`) + bộ đếm khám phá (tăng cả khi đi tới hành tinh). |
+| [x] | Quiz, phản tư tỉ lệ và bộ đếm khám phá | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `QuizController` + 8 câu; cuối lượt hiện điểm và hai câu phản tư về tỉ lệ; “LÀM LẠI TỪ ĐẦU” reset câu/điểm; bộ đếm khám phá tăng cả khi đi tới hành tinh. |
 | [x] | Chốt nội dung final và minh chứng UI | Trần Huy Hoàng | Chờ nghiệm thu | 18/12/2026 | MVP | `docs/hoang/credits-and-final-content.md` + `planet-data.md` + ảnh beta trong `docs/hoang/screenshots/`. |
-| [ ] | Ổn định bản beta và xử lý lỗi nghiêm trọng | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | Đã sửa GPS fix/cảnh báo drift stale, chọn camera FPS và build pipeline; 40/40 test + APK RC build đạt. **Còn:** cài và test RC trên máy thật. |
+| [ ] | Ổn định bản beta và xử lý lỗi nghiêm trọng | Chử Văn Lộc | Đang làm | 18/12/2026 | MVP | Đã sửa GPS fix/cảnh báo drift stale, chọn camera FPS, build pipeline và nhận diện plane (lọc plane ngang đang tracking, hướng dẫn quét, không để depth che lưới); 42/42 test + APK Android build đạt. **Còn:** cài lại và chụp xác minh T02 trên máy thật. |
 | [x] | Điều hướng hành tinh có điều kiện | Chử Văn Lộc | Chờ nghiệm thu | 18/12/2026 | Bổ sung | `ArrowIndicator.cs` tự chọn thiên thể chưa khám phá kế tiếp theo AU + chạm thanh điều hướng (`ĐỔI ↻`) để đổi mục tiêu thủ công. |
 | [x] | Đóng băng tính năng ngày 18/12 | Chử Văn Lộc | Hoàn thành | 18/12/2026 | MVP | Tag annotated `v0.9-beta` tại commit merge PR #5 (`381d73b`); release notes + checklist RC đã có; commit/tag đã đồng bộ `origin`. |
 

@@ -15,7 +15,7 @@ Có hai lớp kiểm thử:
 | ID | Mục tiêu | Các bước chính | Kết quả mong đợi | MVP | Tự động hỗ trợ | Kết quả trên máy |
 |---|---|---|---|---|---|---|
 | T01 | Cài app, cấp / từ chối quyền camera | Cài APK sạch → mở → chọn "Từ chối" camera → mở lại → "Cho phép" | Từ chối: có thông báo rõ, không crash. Cho phép: thấy hình camera | MVP06 | – | Chưa test |
-| T02 | Nhận diện mặt phẳng ngang | Quét sàn/mặt bàn có chi tiết 5–30 s; không dùng tường | Hiện lưới mặt phẳng ngang, trạng thái chuyển "Chạm để đặt Mặt Trời" | MVP01 | – | Chưa test |
+| T02 | Nhận diện mặt phẳng ngang | Hướng máy xuống sàn/mặt bàn có chi tiết ở khoảng cách 0,5–1,5 m; quét chậm theo vòng cung 5–30 s; lặp lại trên nền trơn/tối để kiểm tra hướng dẫn | Plane ngang đang tracking mới được tính là hợp lệ; lưới hiện rõ trên bề mặt và không bị Environment Depth cắt/chìm; trạng thái chuyển "Chạm để đặt Mặt Trời". Nếu chưa thấy plane, hướng dẫn lần lượt nhắc khoảng cách/chuyển động rồi ánh sáng/hoa văn; không đặt nhầm lên tường | MVP01 | `PlaneDetectionGuidanceTests`, scene wiring | Chưa test |
 | T03 | Chạm nhiều lần chỉ có 1 Mặt Trời | Chạm 5 lần liên tiếp lên mặt phẳng | Đúng 1 Mặt Trời + 8 hành tinh | MVP02 | – | Chưa test |
 | T04 | Vị trí 8 hành tinh | Ở menu chọn **Ngoài trời** → đặt Mặt Trời → đo bằng thước từ tâm Mặt Trời | Trái Đất 1,00 m · Sao Mộc 5,20 m · Sao Hải Vương 30,07 m (sai số ≤ 5%) | MVP03 | `PlanetDataAndScaleTests`, `ScaleCalculatorTests` | Chưa test |
 | T05 | Chạm vào từng hành tinh; chạm trên UI không đặt | Chạm từng thiên thể; chạm vào nút/bảng | Mở đúng bảng thông tin; chạm UI không đặt / không đổi Mặt Trời | MVP04 | – | Chưa test |
@@ -23,7 +23,7 @@ Có hai lớp kiểm thử:
 | T07 | Đi bộ 5 / 10 / 20 / 30 m | Chọn **Ngoài trời** trước khi đặt → đi thẳng theo tuyến → đọc "Cách Mặt Trời (ARCore)" ở bảng GPS và so thước | Sai lệch ≤ 5% hoặc ≤ 0,5 m; tới gần hành tinh thì bảng thông tin tự mở | MVP05 | `DistanceTrackerTests`, `GeoMathTests` | Chưa test |
 | T08 | Thiếu sáng / che camera | Che camera 5 s, vào chỗ tối | Hiện cảnh báo tracking, bỏ che thì hệ vẫn đúng chỗ | MVP06 | – | Chưa test |
 | T09 | Bật / tắt GPS, từ chối quyền vị trí | Đặt Mặt Trời → từ chối vị trí; thử lại và cấp quyền; tạo cảnh báo nếu có thể → tắt Location → bật lại + "Thử lại" | App không treo; hành tinh không bị dịch; khi mất fix không giữ tọa độ/cảnh báo drift cũ; khi bật lại nhận fix mới | MVP05 | `RuntimeStateRegressionTests`, `ArPlacementSceneTests.LocationService_DoesNotRequestOnStart` | Chưa test |
-| T10 | Dùng liên tục | Dùng ≥ 15 phút, đặt lại ≥ 5 lần, mở quiz | Không crash, không giật nặng, máy không quá nóng | MVP06 | – | Chưa test |
+| T10 | Dùng liên tục + hoàn thành học tập | Dùng ≥ 15 phút, đặt lại ≥ 5 lần, hoàn thành quiz, đọc/trả lời phần phản tư rồi chọn “LÀM LẠI TỪ ĐẦU” | Không crash, không giật nặng, máy không quá nóng; có điểm + hai câu phản tư về tỉ lệ; quiz trở về câu 1 và điểm 0 | MVP06 | `QuizDataTests.Quiz_AfterLastQuestion_RestartsFromBeginning` | Chưa test |
 
 ## 2. Kết quả kiểm thử tự động (EditMode)
 
@@ -38,6 +38,10 @@ File test: `Assets/Editor/Tests/SolarSystemEditModeTests.cs`. Lệnh chạy (đ�
 
 **Lần chạy 18/12/2026 (Unity 6000.6.0f1, batchmode): 40/40 test đạt, 0 lỗi, 0 bỏ qua.**
 
+**Lần chạy 20/12/2026 sau cải thiện nhận diện plane: 42/42 test đạt, 0 lỗi, 0 bỏ qua.**
+
+**Lần chạy 22/12/2026 sau hoàn thiện topic, quiz/phản tư, scale 5,5 m và ARKit: 44/44 test đạt, 0 lỗi, 0 bỏ qua.**
+
 | Nhóm test | Kiểm tra | Kết quả |
 |---|---|---|
 | ScaleCalculatorTests | AU → m, nhân tuyến tính 0,5 / 2 m/AU, chặn đầu vào sai, vị trí nằm ngang | Đạt |
@@ -45,9 +49,11 @@ File test: `Assets/Editor/Tests/SolarSystemEditModeTests.cs`. Lệnh chạy (đ�
 | GeoMathTests | Haversine 0,001° vĩ ≈ 111,19 m, kinh độ co theo vĩ độ, ngưỡng drift | Đạt |
 | DistanceTrackerTests | Bán kính "đã tới", không chồng vùng, chọn đúng hành tinh dưới camera, so drift | Đạt |
 | SafeAreaTests | Ánh xạ anchor vào vùng an toàn | Đạt |
-| QuizDataTests | 5–8 câu, đáp án hợp lệ, có giải thích | Đạt |
+| QuizDataTests | 5–8 câu, đáp án hợp lệ, có giải thích; hoàn thành có phản tư và làm lại từ câu 1/điểm 0 | Đạt |
 | ArPlacementSceneTests | Scene AR là scene build đầu tiên, `DistanceTracker` + nút "DẪN ĐƯỜNG" + `SafeAreaFitter` được gán, không xin vị trí khi khởi động | Đạt |
 | RuntimeStateRegressionTests | GPS fix chỉ hợp lệ khi service đang chạy; camera ưu tiên đúng target FPS | Đạt |
+| PlaneDetectionGuidanceTests | Chỉ chấp nhận bề mặt ngang hướng lên; hướng dẫn quét chuyển theo thời gian từ chuyển động/khoảng cách sang ánh sáng/hoa văn | Đạt |
+| PlatformConfigurationTests | iOS có ARKit loader, bundle ID và purpose string cho Camera/Location; tên app đúng topic | Đạt |
 
 ## 3. Hồi quy RC trên thiết bị (W6-D1)
 
