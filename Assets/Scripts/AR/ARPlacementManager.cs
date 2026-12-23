@@ -23,8 +23,9 @@ namespace SolarSystemAR.AR
         private static readonly List<ARRaycastHit> RaycastHits = new();
         private const TrackableType PrimaryPlacementTypes = TrackableType.PlaneWithinPolygon;
         private const TrackableType FallbackPlacementTypes =
-            TrackableType.PlaneWithinBounds | TrackableType.PlaneEstimated;
+            TrackableType.PlaneWithinBounds | TrackableType.PlaneEstimated | TrackableType.FeaturePoint;
         private const float HorizontalSurfaceMinUpDot = 0.9f;
+        private const float FallbackProbeIntervalSeconds = 0.25f;
         private const float MotionHintDelaySeconds = 6f;
         private const float EnvironmentHintDelaySeconds = 15f;
         private const string InitialScanMessage =
@@ -33,6 +34,8 @@ namespace SolarSystemAR.AR
             "Chưa thấy mặt phẳng. Giữ máy cách bề mặt 0,5–1,5 m và quét chậm theo hình vòng cung.";
         private const string EnvironmentScanMessage =
             "Chưa đủ điểm ảnh. Hãy tăng ánh sáng và thử bề mặt có hoa văn; tránh nền trơn, bóng hoặc tối.";
+        private const string EstimatedSurfaceReadyMessage =
+            "Đã ước lượng được mặt bàn. Chạm vào giữa màn hình để đặt Mặt Trời.";
 
         [Header("Placement")]
         [SerializeField]
@@ -62,6 +65,7 @@ namespace SolarSystemAR.AR
         private int m_PlacementGeneration;
         private float m_ScanStartedAt;
         private float m_TrackingStartedAt = -1f;
+        private float m_NextFallbackProbeAt;
         private bool m_WasSessionTracking;
         private string m_StatusMessage = InitialScanMessage;
 
@@ -215,7 +219,10 @@ namespace SolarSystemAR.AR
             CreatePlacementAnchorAsync(hit.pose);
         }
 
-        private bool TryGetPlacementHit(Vector2 screenPosition, out ARRaycastHit hit)
+        private bool TryGetPlacementHit(
+            Vector2 screenPosition,
+            out ARRaycastHit hit,
+            bool logFallback = true)
         {
             if (m_RaycastManager.Raycast(screenPosition, RaycastHits, PrimaryPlacementTypes) &&
                 TrySelectHorizontalHit(requireTrackedPlane: true, out hit))
@@ -230,8 +237,12 @@ namespace SolarSystemAR.AR
                 m_RaycastManager.Raycast(screenPosition, RaycastHits, FallbackPlacementTypes) &&
                 TrySelectHorizontalHit(requireTrackedPlane: false, out hit))
             {
-                Debug.Log($"[ARPlacement] Used fallback raycast ({hit.hitType}) after " +
-                          $"{trackingDuration:F2}s of tracking.");
+                if (logFallback)
+                {
+                    Debug.Log($"[ARPlacement] Used fallback raycast ({hit.hitType}) after " +
+                              $"{trackingDuration:F2}s of tracking.");
+                }
+
                 return true;
             }
 
@@ -357,7 +368,20 @@ namespace SolarSystemAR.AR
                 return;
             }
 
-            StatusMessage = GetScanGuidance(Time.realtimeSinceStartup - m_TrackingStartedAt);
+            var now = Time.realtimeSinceStartup;
+            var trackingDuration = now - m_TrackingStartedAt;
+            if (trackingDuration >= m_EstimatedPlaneFallbackDelay && now >= m_NextFallbackProbeAt)
+            {
+                m_NextFallbackProbeAt = now + FallbackProbeIntervalSeconds;
+                var screenCentre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                if (TryGetPlacementHit(screenCentre, out _, logFallback: false))
+                {
+                    StatusMessage = GetScanGuidance(trackingDuration, estimatedSurfaceReady: true);
+                    return;
+                }
+            }
+
+            StatusMessage = GetScanGuidance(trackingDuration, estimatedSurfaceReady: false);
         }
 
         private static bool IsUsablePlane(ARPlane plane) =>
@@ -373,6 +397,17 @@ namespace SolarSystemAR.AR
         /// <summary>Hướng dẫn tăng dần theo thời gian khi ARCore chưa sinh plane hợp lệ.</summary>
         public static string GetScanGuidance(float trackingSeconds)
         {
+            return GetScanGuidance(trackingSeconds, estimatedSurfaceReady: false);
+        }
+
+        /// <summary>Ưu tiên báo ngay khi raycast dự phòng đã tìm được mặt ngang để người dùng biết có thể chạm đặt.</summary>
+        public static string GetScanGuidance(float trackingSeconds, bool estimatedSurfaceReady)
+        {
+            if (estimatedSurfaceReady)
+            {
+                return EstimatedSurfaceReadyMessage;
+            }
+
             if (trackingSeconds >= EnvironmentHintDelaySeconds)
             {
                 return EnvironmentScanMessage;

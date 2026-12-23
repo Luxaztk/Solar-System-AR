@@ -342,6 +342,9 @@ namespace SolarSystemAR.Editor.Tests
             StringAssert.Contains("Hướng camera xuống", ARPlacementManager.GetScanGuidance(0f));
             StringAssert.Contains("0,5–1,5 m", ARPlacementManager.GetScanGuidance(6f));
             StringAssert.Contains("bề mặt có hoa văn", ARPlacementManager.GetScanGuidance(15f));
+            StringAssert.Contains(
+                "Chạm vào giữa màn hình",
+                ARPlacementManager.GetScanGuidance(15f, estimatedSurfaceReady: true));
         }
     }
 
